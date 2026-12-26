@@ -1,0 +1,22 @@
+{
+  "type": "FeatureCollection",
+  "facilmap": {
+    "name": "Sample map",
+    "types": {
+      "1": { "name": "Marker", "type": "marker", "fields": [{ "name": "Description", "type": "textarea" }, { "name": "Price", "type": "input" }] },
+      "2": { "name": "Line", "type": "line", "fields": [{ "name": "Description", "type": "textarea" }] },
+      "3": { "name": "Hikes", "type": "marker", "fields": [{ "name": "Description", "type": "textarea" }] }
+    }
+  },
+  "features": [
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [135.5031, 34.6686] },
+      "properties": { "name": "Ichiran Ramen", "colour": "ff0000", "size": 30, "icon": "food_restaurant", "shape": "", "typeId": 1,
+        "data": { "Description": "Go before 11am\nhttps://www.instagram.com/p/abc123/", "Price": "cheap" } } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [6.74, 60.1242] },
+      "properties": { "name": "Trolltunga", "colour": "00ff00", "size": 30, "icon": "", "shape": "", "typeId": 3, "data": { "Description": "10 hours return" } } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [2.2945, 48.8584] },
+      "properties": { "name": "", "colour": "0000ff", "size": 30, "icon": "", "shape": "", "typeId": 1, "data": {} } },
+    { "type": "Feature", "geometry": { "type": "LineString", "coordinates": [[6.7, 60.1], [6.8, 60.2]] },
+      "properties": { "name": "Trail", "mode": "", "typeId": 2, "data": {} } }
+  ]
+}

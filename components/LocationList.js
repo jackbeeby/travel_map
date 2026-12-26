@@ -1,0 +1,58 @@
+import { getCategory } from '../lib/categories.js'
+import CategoryIcon from './CategoryIcon.js'
+
+export default function LocationList({ locations, total, status, selectedId, onHover, onSelect, onRetry, onImport }) {
+  return (
+    <aside className="list" aria-label="Places in view">
+      <h1>{getHeading(status, locations.length)}</h1>
+
+      {status === 'error' && (
+        <div className="empty">
+          <p>Your places could not be loaded. Check that the database is running.</p>
+          <button className="button" onClick={onRetry}>Try again</button>
+        </div>
+      )}
+      {status === 'ready' && total === 0 && (
+        <div className="empty">
+          <p>Search for a place above to add your first one, or bring in the ones you already have.</p>
+          <button className="button primary" onClick={onImport}>Import places</button>
+        </div>
+      )}
+      {status === 'ready' && total > 0 && locations.length === 0 && (
+        <p className="empty">Zoom out or move the map to find your places.</p>
+      )}
+
+      <ul>
+        {locations.map((location) => {
+          const { label, color } = getCategory(location.category)
+          return (
+            <li key={location.id}>
+              <button
+                className={location.id === selectedId ? 'card selected' : 'card'}
+                style={{ '--color': color }}
+                onClick={() => onSelect(location)}
+                onMouseEnter={() => onHover(location.id)}
+                onMouseLeave={() => onHover(null)}
+                onFocus={() => onHover(location.id)}
+                onBlur={() => onHover(null)}
+              >
+                <span className="card-icon"><CategoryIcon category={location.category} size={22} /></span>
+                <span className="card-text">
+                  <strong>{location.name}</strong>
+                  <span className="muted">{[label, location.address].filter(Boolean).join(' · ')}</span>
+                  {location.notes && <span className="card-notes">{location.notes}</span>}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </aside>
+  )
+}
+
+function getHeading(status, count) {
+  if (status === 'loading') return 'Loading places…'
+  if (count === 0) return 'No places in view'
+  return count === 1 ? '1 place in view' : `${count} places in view`
+}
