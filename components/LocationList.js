@@ -22,6 +22,12 @@ export default function LocationList({ locations, total, status, selectedId, onH
         <p className="empty">Zoom out or move the map to find your places.</p>
       )}
 
+      {status === 'loading' && (
+        <div aria-hidden="true">
+          {[0, 1, 2, 3, 4, 5].map((row) => <div key={row} className="card ghost"><span className="card-icon" /><span className="card-text"><i /><i /></span></div>)}
+        </div>
+      )}
+
       <ul>
         {locations.map((location) => {
           const { label, color } = getCategory(location.category)
@@ -36,7 +42,7 @@ export default function LocationList({ locations, total, status, selectedId, onH
                 onFocus={() => onHover(location.id)}
                 onBlur={() => onHover(null)}
               >
-                <span className="card-icon"><CategoryIcon category={location.category} size={22} /></span>
+                <span className="card-icon"><CategoryIcon category={location.category} size={26} /></span>
                 <span className="card-text">
                   <strong>{location.name}</strong>
                   <span className="muted">{[label, location.address].filter(Boolean).join(' · ')}</span>

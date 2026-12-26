@@ -3,11 +3,12 @@ import { useMapsLibrary } from '@vis.gl/react-google-maps'
 import { Check, Globe, LoaderCircle, MapPin, Plus, Search, X } from 'lucide-react'
 import { getCategory, guessCategory } from '../lib/categories.js'
 import { parseCoordinates } from '../lib/geo.js'
+import { newLocation } from '../lib/locations.js'
 import { getPlaceFromSuggestion, getSuggestions, isArea } from '../lib/places.js'
 import CategoryIcon from './CategoryIcon.js'
 
 // Finds saved places, coordinates, and anything Google knows. Picking a result
-// goes there. The + adds it straight away without opening the form.
+// goes there. The + saves it straight away, then opens it for editing.
 export default function SearchBox({ locations, view, onGoTo, onPick, onPickSaved, onQuickAdd }) {
   const placesLibrary = useMapsLibrary('places')
   const [text, setText] = useState('')
@@ -15,7 +16,7 @@ export default function SearchBox({ locations, view, onGoTo, onPick, onPickSaved
   const [predictions, setPredictions] = useState([])
   const [error, setError] = useState('')
   const [highlighted, setHighlighted] = useState(0)
-  const [added, setAdded] = useState({}) // result key -> 'saving' | 'done'
+  const [adding, setAdding] = useState(null) // key of the result being saved
   const box = useRef(null)
   const input = useRef(null)
   const sessionToken = useRef(null) // groups the keystrokes of one search on Google's bill
@@ -67,9 +68,6 @@ export default function SearchBox({ locations, view, onGoTo, onPick, onPickSaved
   function getResults() {
     if (!query) return []
     if (coordinates) {
-      const location = {
-        name: '', ...coordinates, category: 'other', notes: '', address: '', source_url: '', google_place_id: '',
-      }
       return [{
         key: 'coordinates',
         title: `${coordinates.lat}, ${coordinates.lng}`,
@@ -77,7 +75,7 @@ export default function SearchBox({ locations, view, onGoTo, onPick, onPickSaved
         icon: <MapPin size={18} />,
         pick: () => {
           onGoTo({ ...coordinates, zoom: 15 })
-          onPick(location)
+          onPick(newLocation(coordinates))
         },
       }]
     }
@@ -104,7 +102,7 @@ export default function SearchBox({ locations, view, onGoTo, onPick, onPickSaved
         color: area ? undefined : getCategory(category).color,
         saved: locations.some((l) => l.google_place_id === prediction.placeId),
         pick: () => pickPrediction(prediction, area),
-        add: () => quickAdd(prediction),
+        add: () => quickAdd(prediction, area),
       }
     })
     return [...saved, ...fromGoogle]
@@ -123,18 +121,19 @@ export default function SearchBox({ locations, view, onGoTo, onPick, onPickSaved
     }
   }
 
-  async function quickAdd(prediction) {
-    const key = prediction.placeId
-    setAdded((current) => ({ ...current, [key]: 'saving' }))
+  async function quickAdd(prediction, area) {
+    setAdding(prediction.placeId)
+    setError('')
     try {
-      const { location } = await getPlaceFromSuggestion(prediction)
+      const { location, viewport } = await getPlaceFromSuggestion(prediction)
       sessionToken.current = null
       await onQuickAdd(location)
-      setAdded((current) => ({ ...current, [key]: 'done' }))
+      setOpen(false)
+      onGoTo(area && viewport ? { viewport } : { lat: location.lat, lng: location.lng, zoom: 15 })
     } catch (problem) {
-      setAdded((current) => ({ ...current, [key]: undefined }))
       setError(`Could not add that place: ${problem.message}`)
     }
+    setAdding(null)
   }
 
   function pick(result) {
@@ -160,7 +159,6 @@ export default function SearchBox({ locations, view, onGoTo, onPick, onPickSaved
 
   return (
     <div className="search" ref={box}>
-      <Search size={18} aria-hidden="true" />
       <input
         ref={input}
         type="text"
@@ -176,6 +174,7 @@ export default function SearchBox({ locations, view, onGoTo, onPick, onPickSaved
         onFocus={() => setOpen(true)}
         onKeyDown={handleKeyDown}
       />
+      {!text && <span className="search-icon"><Search size={17} strokeWidth={2.6} aria-hidden="true" /></span>}
       {text && (
         <button
           className="icon-button"
@@ -201,7 +200,7 @@ export default function SearchBox({ locations, view, onGoTo, onPick, onPickSaved
                   <span className="muted">{result.subtitle}</span>
                 </span>
               </button>
-              {result.add && <QuickAddButton result={result} state={result.saved ? 'done' : added[result.key]} />}
+              {result.add && <QuickAddButton result={result} saving={adding === result.key} disabled={adding !== null} />}
             </li>
           ))}
         </ul>
@@ -210,11 +209,11 @@ export default function SearchBox({ locations, view, onGoTo, onPick, onPickSaved
   )
 }
 
-function QuickAddButton({ result, state }) {
-  if (state === 'done') return <span className="quick-added"><Check size={16} aria-hidden="true" /> Saved</span>
+function QuickAddButton({ result, saving, disabled }) {
+  if (result.saved) return <span className="quick-added"><Check size={16} aria-hidden="true" /> Saved</span>
   return (
-    <button className="icon-button quick-add" disabled={state === 'saving'} aria-label={`Add ${result.title}`} title="Add to map" onClick={result.add}>
-      {state === 'saving' ? <LoaderCircle size={18} className="spin" /> : <Plus size={18} />}
+    <button className="icon-button quick-add" disabled={disabled} aria-label={`Add ${result.title}`} title="Add to map" onClick={result.add}>
+      {saving ? <LoaderCircle size={18} className="spin" /> : <Plus size={18} />}
     </button>
   )
 }

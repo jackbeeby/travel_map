@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { ExternalLink, Navigation, Pencil, Trash2, X } from 'lucide-react'
 import { getCategory } from '../lib/categories.js'
 import CategoryIcon from './CategoryIcon.js'
+import HoldButton from './HoldButton.js'
 
 export default function LocationDetails({ location, onEdit, onDelete, onClose }) {
-  const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState('')
   const { label, color } = getCategory(location.category)
 
@@ -43,17 +43,13 @@ export default function LocationDetails({ location, onEdit, onDelete, onClose })
 
       <div className="panel-footer">
         {error && <p className="error" role="alert">{error}</p>}
-        {confirming ? (
-          <>
-            <button className="button" onClick={() => setConfirming(false)}>Keep it</button>
-            <button className="button danger" onClick={handleDelete}>Delete for good</button>
-          </>
-        ) : (
-          <>
-            <button className="button" onClick={() => setConfirming(true)}><Trash2 size={16} aria-hidden="true" /> Delete</button>
-            <button className="button primary" onClick={onEdit}><Pencil size={16} aria-hidden="true" /> Edit</button>
-          </>
-        )}
+        <HoldButton
+          label="Hold to delete"
+          readyLabel="Let go to delete"
+          icon={<Trash2 size={16} aria-hidden="true" />}
+          onHeld={handleDelete}
+        />
+        <button className="button primary" onClick={onEdit}><Pencil size={16} aria-hidden="true" /> Edit</button>
       </div>
     </section>
   )

@@ -10,6 +10,7 @@ decisions, the roadmap and the request log.
 3. If it changes scope, update *Requirements* or *Roadmap* first, then build.
 4. Record any choice that would be hard to reverse under *Decisions*.
 5. When finished, update the status boxes. Only tick something that was tested.
+   Update `docs/DOCUMENTATION.md` if the database, API, files or behaviour changed.
 6. Do not build roadmap items that were not asked for. Suggest them instead.
 
 **Code rules**

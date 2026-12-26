@@ -1,0 +1,260 @@
+# Travel Map: documentation
+
+How the app works, and how to change it safely. To install and run it, see the
+[README](../README.md). For what we want and why we chose things, see the
+[plan](PLAN.md).
+
+1. [Overview](#1-overview)
+2. [What it can do](#2-what-it-can-do)
+3. [Settings](#3-settings)
+4. [Files](#4-files)
+5. [Database](#5-database)
+6. [API](#6-api)
+7. [How the main parts work](#7-how-the-main-parts-work)
+8. [How to extend it](#8-how-to-extend-it)
+9. [Testing](#9-testing)
+10. [Known limits](#10-known-limits)
+
+## 1. Overview
+
+One Next.js app holds both the page and the API. Places are stored in Postgres.
+The map, search and place details come from Google.
+
+```
+browser                                     server                  database
+TravelMap (state) -- useLocations --------> /api/locations -------> locations
+                  <-- "something changed" -- /api/live
+MapView, SearchBox ----> Google Maps and Places
+ImportDialog ----------------------------> /api/facilmap --------> facilmap.org
+```
+
+| Package | Used for |
+|---|---|
+| `next`, `react`, `react-dom` | pages, API and interface |
+| `pg` | talking to Postgres, with plain SQL |
+| `@vis.gl/react-google-maps` | loading Google Maps in React |
+| `lucide-react` | icons |
+
+There is no TypeScript, CSS framework, database layer (ORM) or animation package.
+The font, Figtree, is downloaded while building, so a build needs internet.
+
+## 2. What it can do
+
+- **Map:** one world, that stops at its edges. Crowded pins join into a bubble with
+  an icon for each kind of place. Clicking a bubble zooms in until it splits.
+- **List:** shows exactly the places visible on the map, and can be hidden.
+- **Search:** saved places, coordinates, and anything Google knows. `+` saves a
+  result at once and opens it for editing.
+- **Add:** search, click one of Google's places, right-click the map, or *Drop a pin*.
+- **Edit:** saves by itself. Dragging the pin moves the place.
+- **Delete:** hold the button for 3 seconds, then let go on it.
+- **Filter** by category. **Import** from FacilMap, files or a pasted list.
+- **Live:** changes appear on every open device.
+- **Phone:** the list and panels become sheets. The site can go on the home screen.
+
+There is no login. See [Known limits](#10-known-limits).
+
+## 3. Settings
+
+All settings are in `.env`, which is never committed. `.env.example` lists them.
+
+| Name | Meaning | If left out |
+|---|---|---|
+| `GOOGLE_MAPS_API_KEY` | Google key. Visible in the browser, so restrict it | the page asks for it instead of showing a map |
+| `GOOGLE_MAP_ID` | Google map style | `DEMO_MAP_ID` |
+| `DATABASE_URL` | where Postgres is, for `npm run dev` | must be set (Docker sets its own) |
+| `POSTGRES_PASSWORD` | database password for Docker | `travel` |
+| `APP_PORT`, `DB_PORT` | ports on this computer, for Docker | `3000`, `5433` |
+
+`deploy/.env.example` is the version for a server. It adds `BIND_ADDRESS` (who can
+reach the app) and `APP_VERSION` (which image to run).
+
+The app reads them when it starts, so a change needs a restart, not a rebuild.
+
+## 4. Files
+
+```
+app/
+  page.js, layout.js     the page; font, title and theme colour
+  globals.css            all styling, with colours and motion at the top
+  manifest.js            makes it installable on a phone
+  api/                   see section 6
+components/
+  TravelMap.js           holds the state and connects everything below
+  SearchBox.js           search and quick add
+  CategoryFilter.js      the row of category buttons
+  LocationList.js        the list beside the map
+  MapView.js             the Google map: movement, clicks and the pin being edited
+  MapMarkers.js          hands the places to pinLayer.js
+  pinLayer.js            the canvas on the map with all pins and bubbles
+  LocationDetails.js     the panel of one place
+  LocationForm.js        the add and edit form
+  HoldButton.js          a button you have to hold
+  ImportDialog.js        import, step 1: choose a source
+  ImportPreview.js       import, step 2: check before saving
+  CategoryIcon.js        the icon of each category
+lib/
+  schema.js, db.js       tables; connection, queries and transactions
+  locations.js           fields of a place, checks, and SQL for saving
+  live.js                tells open browsers that something changed
+  useLocations.js        all places in the browser, kept up to date
+  useAutosave.js         saves edits by themselves, in order
+  usePresence.js         keeps things on screen while they animate out
+  categories.js          the categories, and guessing one from words
+  geo.js                 coordinates, distances and duplicates
+  places.js              everything that talks to Google Places
+  importPlaces.js        reads files and lists into rows
+  aiPrompt.js            the prompt for turning messy notes into places
+  camera.js              map maths and smooth flights
+  clusters.js            which pins join into a bubble
+  blobs.js, drawBlobs.js how pins flow into bubbles; painting them
+test/                    npm test
+deploy/                  Compose file and settings for a server, see DEPLOY.md
+.github/workflows/       tests, and builds the Docker image, after a push to main
+```
+
+Files in `lib/` do not know about the interface, apart from the `use…` hooks.
+`db.js`, `live.js` and `schema.js` only run on the server.
+
+## 5. Database
+
+One table, defined in `lib/schema.js`:
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | serial | primary key |
+| `name` | text, required | at most 200 characters |
+| `lat`, `lng` | double precision, required | -90 to 90, and -180 to 180 |
+| `category` | text, `'other'` | an `id` from `lib/categories.js` |
+| `notes` | text, `''` | at most 20,000 characters |
+| `address` | text, `''` | at most 500 |
+| `source_url` | text, `''` | empty, or starts with `http://` or `https://`; at most 2,000 |
+| `google_place_id` | text, `''` | used to recognise places already saved |
+| `created_at`, `updated_at` | timestamptz | set by the database |
+
+Empty text is `''`, never `NULL`. The limits are checked in `cleanLocation()`, not by
+the database. Longer text is cut off, and an unknown category becomes `other`.
+
+The schema runs before the first query after each start, so every statement in it
+must be safe to repeat (`IF NOT EXISTS`). There is no separate migration tool.
+
+## 6. API
+
+Everything is JSON. Errors look like `{ "error": "A sentence for the user" }`.
+
+| Request | Does | Answers |
+|---|---|---|
+| `GET /api/locations` | all places, newest first | 200, a list |
+| `POST /api/locations` | adds one place | 201, the place; 400 if it is not valid |
+| `PATCH /api/locations/:id` | changes only the fields you send | 200, the place; 400; 404 |
+| `DELETE /api/locations/:id` | deletes a place for good | 200, `{ id }`; 404 |
+| `POST /api/locations/batch` | adds `{ locations: [...] }`, all or nothing, at most 5,000 | 201, `{ added }`; 400 |
+| `GET /api/live` | stays open and sends a message after every change | event stream |
+| `GET /api/facilmap?link=…` | downloads a FacilMap map | 200, GeoJSON; 400, 404, 502 |
+
+Example:
+
+```bash
+curl -X POST localhost:3000/api/locations -H 'Content-Type: application/json' -d '{"name":"Blue Lagoon","lat":63.88,"lng":-22.45,"category":"activity"}'
+```
+
+## 7. How the main parts work
+
+**State.** `TravelMap.js` holds what is selected, being edited, filtered and in view.
+Other components get values and callbacks from it and keep only small things to
+themselves, such as the text in the search box. `form` is the place being added or
+edited; it has an `id` only when it exists already.
+
+**Live updates.** Every route that changes data calls `broadcastChange()`. Browsers
+listening to `/api/live` then load the list again. They also do so after a lost
+connection, and when a phone returns to the page.
+
+**Automatic saving.** Each change goes to `changeForm()`, which passes only the changed
+fields to `useAutosave`. That waits for a pause of 0.6 seconds, then sends them.
+Closing the form or leaving the page sends them at once. Saves go one at a time. If
+the server cannot be reached it tries again every 3 seconds; if the server refuses,
+the reason is shown. An empty name or unfinished link is left out until it is right.
+
+**Pins and bubbles.** These are painted on one canvas, because hundreds of moving page
+elements were too slow:
+
+1. `clusters.js` decides which pins overlap at this zoom, in half zoom steps.
+2. `blobs.js` moves every pin and bubble towards its new place with springs.
+3. `drawBlobs.js` paints them, with liquid necks between those that melt together.
+4. `pinLayer.js` runs this whenever Google moves the map, or while something flows.
+
+A canvas has no elements to click, so `MapView` asks `pinLayer.find(x, y)` what is
+under the pointer. Only the pin being edited is a normal, draggable Google marker.
+
+**Map movement.** Use `flyTo()` from `camera.js`; touching the map stops a flight. The
+furthest zoom is worked out from the window size, so that one world fills the map.
+
+**Animation.** The spring curves are `--spring` and `--spring-bouncy` in `globals.css`.
+For movement, animate only `transform`, `translate`, `scale`, `rotate` and `opacity`.
+Anything else makes the browser lay out the page for every frame. `usePresence` keeps
+a closing panel on the page until it has animated out. People who ask their device
+for less motion get almost none.
+
+**Categories** live in the code, not the database. `keywords` are used to guess one from
+Google's place types, FacilMap icons and imported text.
+
+**Import.** `parseImport()` recognises GeoJSON, JSON, CSV, GPX, KML or plain lines, and
+turns each into the same kind of row. Rows without a position are looked up on Google.
+Nothing is saved before the preview is confirmed. Likely duplicates (same Google
+place, or same name within 100 m) start unticked.
+
+## 8. How to extend it
+
+Always finish with `npm test`, `npm run build`, and a look at desktop and phone width.
+
+**Add a category**
+1. Add a line in `lib/categories.js`.
+2. Add its icon in `components/CategoryIcon.js`.
+
+**Add a field to a place**, "visited" for example
+1. `lib/schema.js`: append `ALTER TABLE locations ADD COLUMN IF NOT EXISTS …`, with a
+   default, so that existing places get a value.
+2. `lib/locations.js`: add it to `FIELDS`, `newLocation()` and `cleanLocation()`. The
+   SQL is built from `FIELDS`.
+3. Show it in `LocationDetails.js` and `LocationForm.js`. Saving then works by itself.
+4. To import it, add its column names to `COLUMNS` in `lib/importPlaces.js`, and pass
+   it on in `makeRow()`.
+
+Tests fail when an icon is missing, or when step 1 or 2 is incomplete.
+
+**Add an API route**
+1. Create `app/api/<name>/route.js`.
+2. Check input on the server, and pass values to SQL as `$1`, never inside the text.
+3. Call `broadcastChange()` if it changes data.
+
+**Add another table:** append `CREATE TABLE IF NOT EXISTS …` to `lib/schema.js`, and give
+it its own file in `lib/`, like `locations.js`.
+
+**Add an import format:** write a function in `lib/importPlaces.js` that returns
+`{ rows, skipped }` with rows from `makeRow()`, and choose it in `parseImport()`.
+
+## 9. Testing
+
+`npm test` uses Node's own test runner, and needs no database or browser. It covers
+coordinates, importing, checking places, grouping pins, their movement, and flights.
+
+GitHub runs the tests before it builds an image, so a failing test stops a release.
+
+Not covered by automatic tests: the interface, the API routes with a real database, and
+Google. Check those by hand, with a temporary place, as the database holds real ones.
+
+## 10. Known limits
+
+- **No login.** Anyone who can open the site can change or delete everything. Protect
+  it before putting it on the internet.
+- **One copy of the app at a time.** Live updates are kept in memory. Several copies
+  would need Postgres `LISTEN/NOTIFY`.
+- **No undo.** Edits and deletes are final. The README explains how to make a backup.
+- **Same field, two devices:** the last change wins. Different fields are both kept.
+- **All places are loaded at once.** Fine for thousands; far more would need loading by
+  area.
+- **Canvas pins cannot be reached by keyboard or screen reader.** The list can.
+- **Google** may charge above its free allowance, and limits how long some of its place
+  details may be stored.
+- **Not tried yet:** a real iPhone, and pasting a FacilMap link (the same map did
+  import from its file).

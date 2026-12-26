@@ -1,10 +1,11 @@
 # Travel Map: plan
 
-The single source of truth for this project. Read it before changing anything
-and update it afterwards. The rules are in `CLAUDE.md`.
+What we want, what we decided, and what was asked. Read it before changing
+anything and update it afterwards. The rules are in `CLAUDE.md`. How the app works
+is in [DOCUMENTATION.md](DOCUMENTATION.md).
 
-**Status (2026-12-26):** MVP built. Waiting for a Google Maps key to try the
-live Google search, and for the FacilMap migration.
+**Status (2026-12-26):** MVP built. Google search and the map are tested with a
+real key, and our FacilMap places are imported.
 
 ## 1. Goal
 
@@ -18,28 +19,30 @@ add to, and pleasant to plan trips from.
 | # | Requirement | Status |
 |---|---|---|
 | 1 | Google map with a pin for every saved place | [x] |
-| 2 | Search by address, place name or coordinates | [~] coordinates and saved places tested; Google results tested with stand-in data only |
-| 3 | Search moves to an area, and also works as a quick way to add (`+`) | [~] as above |
+| 2 | Search by address, place name or coordinates | [x] |
+| 3 | Search moves to an area, and also works as a quick way to add (`+`) | [x] |
 | 4 | Modern icons per kind of place (food, hike…), chosen when adding, shown on the map | [x] |
-| 5 | Very easy to add: search, click one of Google's places, right-click, or drop a pin | [~] clicking Google's own places needs a key to test |
+| 5 | Very easy to add: search, click one of Google's places, right-click, or drop a pin | [x] |
 | 6 | Notes on every place (plus a link to the original post) | [x] |
 | 7 | Airbnb-style map and list; the list follows the map as you move and zoom | [x] |
 | 8 | The list can be hidden | [x] |
 | 9 | Live: changes appear at once, on every open device | [x] |
 | 10 | Batch add, with a preview before anything is saved | [x] |
-| 11 | Easy move from FacilMap (paste the link), and AI help for messy lists | [~] tested with a sample in FacilMap's format, not yet with our real map |
+| 11 | Easy move from FacilMap (paste the link), and AI help for messy lists | [~] our real map was imported from its GeoJSON file; pasting the link not yet tried |
 | 12 | No login | [x] |
 | 13 | Next.js, no TypeScript, few packages, front and back end in one app | [x] |
 | 14 | Postgres, run with Docker Compose | [x] |
 | 15 | Bonus: usable as an iPhone app from the same code | [~] can be added to the home screen; not tried on a real iPhone. App Store version is Phase 3 |
+| 16 | Crowded pins join into one bubble showing each icon, with a blobby transition | [x] |
+| 17 | Smooth, Airbnb-like look and motion: nothing stutters, everything reacts | [x] measured on a Mac; not tried on a real iPhone |
 
 ## 3. Roadmap
 
 Nothing here gets built until it is asked for.
 
 **Phase 1, finish the MVP**
-- [ ] Add a Google Maps key and test search, `+`, and clicking Google's places
-- [ ] Import our FacilMap map
+- [x] Add a Google Maps key and test search, `+`, and clicking Google's places
+- [x] Import our FacilMap map (from the GeoJSON file; nearly all are still in Other)
 - [ ] Decide where it is hosted, and how it is protected (see Risks)
 
 **Phase 2, ideas**
@@ -48,7 +51,6 @@ Nothing here gets built until it is asked for.
 - Group places into trips or lists
 - Satellite view, and a "near me" button
 - Export and backup button
-- Merge nearby pins when zoomed out, if the map gets crowded
 
 **Phase 3, iPhone app**
 - Wrap this same site with Capacitor and publish it
@@ -64,10 +66,17 @@ Nothing here gets built until it is asked for.
 | 2026-12-26 | Categories live in `lib/categories.js`, not the database | Adding one means adding a line and an icon. |
 | 2026-12-26 | The Google key is read when the app starts, not when it is built | Changing it needs a restart, not a rebuild. The key is visible in the browser, as with every Google map, so restrict it to our address. |
 | 2026-12-26 | Importing never overwrites. Likely duplicates are left unticked | An import can be repeated safely. |
+| 2026-12-26 | Pins and bubbles are drawn on one canvas (`lib/drawBlobs.js`), not as separate page elements | Moving many elements and blurring them for the liquid effect dropped frames. One canvas redraws with the map itself. Clicks are matched to pins in `pinLayer.js`; the keyboard and screen readers use the list. |
+| 2026-12-26 | Motion is our own: springs in CSS (`--spring`) and in `lib/blobs.js`, no animation package | Airbnb's map also moves with spring curves in plain CSS. A package would not have made the map part any faster. |
+| 2026-12-26 | Only transform, translate, scale and opacity are animated for movement; the map is resized once per list slide | Anything else makes the browser lay out the page in every frame. |
+| 2026-12-26 | An edit sends only the fields that changed (`PATCH`) | Edits save by themselves, so sending the whole place could undo what someone else just changed on another device. |
+| 2026-12-26 | GitHub Actions builds the image for Intel/AMD and ARM, and stores it on GitHub (`ghcr.io`) | The server needs two small files and no code. Tests run first. |
+| 2026-12-26 | On a server the app is reachable only from the server itself until `BIND_ADDRESS` is changed | There is no login, and Docker goes around firewalls such as ufw. Opening it up should be a choice. |
 | 2026-12-26 | FacilMap routes (lines) are not imported | The MVP has places only. The import says how many were skipped. |
 
 Packages: `next`, `react`, `react-dom`, `pg` (database),
-`@vis.gl/react-google-maps` (Google's React map components), `lucide-react` (icons).
+`@vis.gl/react-google-maps` (Google's React map components), `lucide-react` (icons). The font, Figtree, is
+downloaded once when the app is built (so building needs internet), and served by us.
 
 ## 5. Risks
 
@@ -80,20 +89,8 @@ Packages: `next`, `react`, `react-dom`, `pg` (database),
 
 ## 6. How it fits together
 
-```
-app/page.js              the page; passes the Google key to the browser
-app/api/locations        list, add, change, delete, and batch add
-app/api/live             tells open browsers that something changed
-app/api/facilmap         downloads a FacilMap map
-components/TravelMap.js  holds the state and connects everything below
-  SearchBox  CategoryFilter  LocationList  MapView
-  LocationDetails  LocationForm  ImportDialog > ImportPreview
-lib/                     categories, database, import reader, Google Places
-test/                    tests for coordinates and importing (npm test)
-```
-
-One table, `locations`: name, lat, lng, category, notes, address, source_url,
-google_place_id, created_at, updated_at.
+See [DOCUMENTATION.md](DOCUMENTATION.md): files, database, API, how each part
+works, and how to extend it.
 
 ## 7. Open questions
 
@@ -109,3 +106,16 @@ google_place_id, created_at, updated_at.
 | 2026-12-26 | Keep all documentation, requests and plans in the repository | This file, plus rules in `CLAUDE.md` |
 | 2026-12-26 | Build the MVP described in section 2 | Built; `[~]` items need a Google key or our real data |
 | 2026-12-26 | Recreate the missing `.gitignore`, `.env.example` and `.dockerignore` | Done. Secrets stay out of git and the Docker image, and the README's first setup step has its file |
+| 2026-12-26 | Run the project locally without Docker while working on the code | Done. Own Postgres database in the git-ignored `.postgres` folder, on the same port as the Docker one. Steps are in the README |
+| 2026-12-26 | Add the Google Maps key and use it for testing | Done. The key is in `.env` only. Map, search, `+`, Google's places and the import lookup tested with it |
+| 2026-12-26 | Which FacilMap export format can the app take? | GeoJSON is best; CSV and GPX also work, as does pasting the map link. Our real export was read correctly (172 places, 5 routes skipped), but 171 come in as Other because the map uses colours, not types or icons |
+| 2026-12-26 | Stop the map going past the top and bottom, colour the top bar, slide the list in and out, and open the edit window straight after `+` | Done. The map stops at the Arctic and around Antarctica's coast. `+` still saves at once, so Cancel keeps the place as Google describes it |
+| 2026-12-26 | Show one map of the world only, not repeating sideways | Done. The furthest zoom is worked out from the window size, so one world fills it. The map's edge is the date line, in the Pacific |
+| 2026-12-26 | Join crowded pins into one bubble with every icon, with a blobby transition | Done, without a new package. Each icon shows its count; clicking a bubble zooms in until it splits. Also fixed: zooming to an area could land in the wrong place because of the map's edges |
+| 2026-12-26 | Make the bubble animation smooth and fast, and revamp the interface with Airbnb's look and motion as the example | Done, without a new package. Pins are now one canvas that flows while you zoom instead of after it; the map glides to places; list, panels, search and buttons have spring motion; new font, rounded map, bigger cards, names on hover. Opening a bubble closes the details panel, and a phone starts at the biggest group of places. Techniques were studied on Airbnb's site; no code was copied |
+| 2026-12-26 | Remove the numbers under the symbols in the bubbles | Done. Bubbles show only their icons and are smaller. Pointing at one still tells how many places it holds |
+| 2026-12-26 | Make the white space in the bubbles smaller, as they cover too much of the map | Done. Bubbles fit closely around their icons |
+| 2026-12-26 | Hold the delete button for 3 seconds while it fills up; letting go on it deletes, letting go outside it does not | Done. This replaces the "Delete for good" question. Letting go too early also cancels, and the fill fades while you are outside the button. Holding Space or Enter works too |
+| 2026-12-26 | Remove the Save changes button and save every edit to a place automatically | Done. Edits save shortly after you stop typing, and at once when you close the form. An empty name or unfinished link keeps its old value; without a connection it keeps trying while the page is open. New places still use Add to map |
+| 2026-12-26 | Check that the code is clean, consistent and easy to extend, and document everything | Done. New `docs/DOCUMENTATION.md`. Edits now send only what changed; a blank place is defined once; tests fail when a new field or category is only half added. The Docker setup was built and run for the first time, and works |
+| 2026-12-26 | Get it ready for the server: a Compose file to upload, and the Docker image on GitHub | Done: `deploy/`, `docs/DEPLOY.md` and a GitHub workflow. Tested on a Mac with a copy of all places |

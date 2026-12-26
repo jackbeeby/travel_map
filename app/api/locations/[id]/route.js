@@ -1,4 +1,4 @@
-import { query } from '../../../../lib/db.js'
+import { query, transaction } from '../../../../lib/db.js'
 import { broadcastChange } from '../../../../lib/live.js'
 import { cleanLocation, toParams, UPDATE_SQL } from '../../../../lib/locations.js'
 
@@ -9,17 +9,27 @@ async function readId(params) {
   return /^\d{1,9}$/.test(id) ? Number(id) : null
 }
 
-// Replaces the whole location, so send every field.
-export async function PUT(request, { params }) {
+// Send only the fields that changed. The others stay as they are, so two people can
+// edit different things about the same place.
+export async function PATCH(request, { params }) {
   const id = await readId(params)
   if (id === null) return notFound()
-  const { location, error } = cleanLocation(await request.json().catch(() => null))
-  if (error) return Response.json({ error }, { status: 400 })
+  const changes = await request.json().catch(() => null)
 
-  const [saved] = await query(UPDATE_SQL, [...toParams(location), id])
-  if (!saved) return notFound()
+  const result = await transaction(async (client) => {
+    // FOR UPDATE makes a second save of this place wait for this one.
+    const current = await client.query('SELECT * FROM locations WHERE id = $1 FOR UPDATE', [id])
+    if (current.rows.length === 0) return null
+    const { location, error } = cleanLocation({ ...current.rows[0], ...changes })
+    if (error) return { error }
+    const updated = await client.query(UPDATE_SQL, [...toParams(location), id])
+    return { saved: updated.rows[0] }
+  })
+
+  if (!result) return notFound()
+  if (result.error) return Response.json({ error: result.error }, { status: 400 })
   broadcastChange()
-  return Response.json(saved)
+  return Response.json(result.saved)
 }
 
 export async function DELETE(request, { params }) {

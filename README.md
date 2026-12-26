@@ -1,7 +1,10 @@
 # Travel Map
 
-A shared map of places we want to go. The plan, decisions and request log are in
-[docs/PLAN.md](docs/PLAN.md).
+A shared map of places we want to go. This page is about running and using it.
+
+- [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md): how it works and how to extend it
+- [docs/DEPLOY.md](docs/DEPLOY.md): running it on a server
+- [docs/PLAN.md](docs/PLAN.md): requirements, decisions, ideas and request log
 
 ## Start it
 
@@ -81,6 +84,39 @@ docker compose up -d db
 ```bash
 npm install && npm run dev
 ```
+
+### Without Docker
+
+Needs Node 22 and Postgres (`brew install postgresql@14` or newer). Create `.env`
+as above. Then, once only, make a database in the git-ignored `.postgres` folder.
+When asked for a password, use the `POSTGRES_PASSWORD` from `.env`:
+
+```bash
+initdb -D .postgres -U travel -W --auth=scram-sha-256 -E UTF8
+```
+
+Start the database (again after each restart of the computer):
+
+```bash
+pg_ctl -D .postgres -o "-p 5433 -c listen_addresses=localhost" -l .postgres/server.log start
+```
+
+Once only, after the first start:
+
+```bash
+createdb -h localhost -p 5433 -U travel travel_map
+```
+
+Then run the app with `npm install && npm run dev`. To stop the database:
+
+```bash
+pg_ctl -D .postgres stop
+```
+
+This database is separate from the Docker one, and both use port 5433, so run one
+at a time. Deleting `.postgres` deletes its places.
+
+### Tests
 
 Run the tests with `npm test`.
 

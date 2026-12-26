@@ -1,4 +1,6 @@
-FROM node:22-alpine AS build
+# Builds on the computer's own processor type. The result is plain JavaScript, so it
+# can go into an image for any other type (Intel/AMD or ARM).
+FROM --platform=$BUILDPLATFORM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci

@@ -1,5 +1,5 @@
 # Secrets are passed in by docker-compose.yml, never built into the image
-.env*
+**/.env*
 
 .git
 node_modules
@@ -7,3 +7,4 @@ node_modules
 npm-debug.log*
 backup*.sql
 .DS_Store
+.postgres

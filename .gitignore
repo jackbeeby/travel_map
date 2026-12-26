@@ -6,9 +6,14 @@
 node_modules/
 .next/
 npm-debug.log*
+# Written by Next.js itself. Our rules are in CLAUDE.md.
+AGENTS.md
 
 # Database backups (see README)
 backup*.sql
 
 # macOS
 .DS_Store
+
+# Local database, when running without Docker (see README)
+.postgres/

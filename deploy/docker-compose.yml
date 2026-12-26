@@ -1,0 +1,36 @@
+# Runs Travel Map on a server, from the image that GitHub builds. Only this file
+# and a .env file next to it are needed. Steps are in docs/DEPLOY.md.
+name: travel-map
+
+services:
+  app:
+    image: ghcr.io/jackbeeby/travel_map:${APP_VERSION:-latest}
+    restart: unless-stopped
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-3000}:3000"
+    environment:
+      DATABASE_URL: postgres://travel:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/travel_map
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:?Set GOOGLE_MAPS_API_KEY in .env}
+      GOOGLE_MAP_ID: ${GOOGLE_MAP_ID:-DEMO_MAP_ID}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Has no ports, so only the app can reach it.
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: travel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: travel_map
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U travel -d travel_map"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  db-data:

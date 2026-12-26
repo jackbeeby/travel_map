@@ -1,4 +1,8 @@
+import { Figtree } from 'next/font/google'
 import './globals.css'
+
+// Downloaded when the app is built, and served by the app itself.
+const font = Figtree({ subsets: ['latin'], variable: '--font' })
 
 export const metadata = {
   title: 'Travel Map',
@@ -10,12 +14,12 @@ export const viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#ffffff',
+  themeColor: '#0a564e',
 }
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" className={font.variable}>
       <body>{children}</body>
     </html>
   )

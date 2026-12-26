@@ -8,7 +8,7 @@ import { findPlace } from '../lib/places.js'
 import ImportPreview from './ImportPreview.js'
 
 // Two steps: choose a source, then check the places before saving them.
-export default function ImportDialog({ locations, onImport, onClose, onShow }) {
+export default function ImportDialog({ locations, leaving, onImport, onClose, onShow }) {
   const placesLibrary = useMapsLibrary('places')
   const dialog = useRef(null)
   const isOpen = useRef(true)
@@ -108,7 +108,17 @@ export default function ImportDialog({ locations, onImport, onClose, onShow }) {
   }
 
   return (
-    <dialog ref={dialog} className="import" aria-labelledby="import-title" onClose={onClose}>
+    <dialog
+      ref={dialog}
+      className={leaving ? 'import leaving' : 'import'}
+      aria-labelledby="import-title"
+      onClose={onClose}
+      onCancel={(event) => {
+        if (event.target !== dialog.current) return // the file picker was cancelled
+        event.preventDefault() // closes after its animation
+        onClose()
+      }}
+    >
       <div className="panel-header">
         <h2 id="import-title">{rows ? 'Check your places' : 'Import places'}</h2>
         <button className="icon-button" aria-label="Close" onClick={onClose}><X size={20} /></button>
