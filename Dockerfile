@@ -10,6 +10,9 @@ RUN npm run build
 FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
+# ffmpeg converts photos and videos. /data holds uploads until that is done.
+RUN apk add --no-cache ffmpeg && mkdir /data && chown node:node /data
+ENV WORK_DIR=/data
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public

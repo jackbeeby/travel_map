@@ -5,12 +5,12 @@ import { AI_PROMPT } from '../lib/aiPrompt.js'
 import { findDuplicate } from '../lib/geo.js'
 import { parseImport } from '../lib/importPlaces.js'
 import { findPlace } from '../lib/places.js'
+import Dialog from './Dialog.js'
 import ImportPreview from './ImportPreview.js'
 
 // Two steps: choose a source, then check the places before saving them.
 export default function ImportDialog({ locations, leaving, onImport, onClose, onShow }) {
   const placesLibrary = useMapsLibrary('places')
-  const dialog = useRef(null)
   const isOpen = useRef(true)
   const [facilmapLink, setFacilmapLink] = useState('')
   const [pasted, setPasted] = useState('')
@@ -22,7 +22,6 @@ export default function ImportDialog({ locations, leaving, onImport, onClose, on
 
   useEffect(() => {
     isOpen.current = true
-    dialog.current.showModal()
     return () => {
       isOpen.current = false // stops a lookup that is still running
     }
@@ -108,19 +107,9 @@ export default function ImportDialog({ locations, leaving, onImport, onClose, on
   }
 
   return (
-    <dialog
-      ref={dialog}
-      className={leaving ? 'import leaving' : 'import'}
-      aria-labelledby="import-title"
-      onClose={onClose}
-      onCancel={(event) => {
-        if (event.target !== dialog.current) return // the file picker was cancelled
-        event.preventDefault() // closes after its animation
-        onClose()
-      }}
-    >
+    <Dialog label="Import places" leaving={leaving} onClose={onClose}>
       <div className="panel-header">
-        <h2 id="import-title">{rows ? 'Check your places' : 'Import places'}</h2>
+        <h2>{rows ? 'Check your places' : 'Import places'}</h2>
         <button className="icon-button" aria-label="Close" onClick={onClose}><X size={20} /></button>
       </div>
 
@@ -208,7 +197,7 @@ export default function ImportDialog({ locations, leaving, onImport, onClose, on
           </>
         )}
       </div>
-    </dialog>
+    </Dialog>
   )
 }
 

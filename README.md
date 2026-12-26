@@ -4,6 +4,8 @@ A shared map of places we want to go. This page is about running and using it.
 
 - [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md): how it works and how to extend it
 - [docs/DEPLOY.md](docs/DEPLOY.md): running it on a server
+- [docs/STORAGE.md](docs/STORAGE.md): photos and videos, on Cloudflare R2
+- [docs/INSTAGRAM.md](docs/INSTAGRAM.md): reels that arrive by themselves
 - [docs/PLAN.md](docs/PLAN.md): requirements, decisions, ideas and request log
 
 ## Start it
@@ -87,8 +89,8 @@ npm install && npm run dev
 
 ### Without Docker
 
-Needs Node 22 and Postgres (`brew install postgresql@14` or newer). Create `.env`
-as above. Then, once only, make a database in the git-ignored `.postgres` folder.
+Needs Node 22 and Postgres (`brew install postgresql@14` or newer), and ffmpeg for photos
+and videos (`brew install ffmpeg`). Create `.env` as above. Then, once only, make a database in the git-ignored `.postgres` folder.
 When asked for a password, use the `POSTGRES_PASSWORD` from `.env`:
 
 ```bash

@@ -3,7 +3,7 @@
 // the layer only runs while something is still flowing.
 import { regroup, step } from '../lib/blobs.js'
 import { toPixels } from '../lib/camera.js'
-import { clusterLocations } from '../lib/clusters.js'
+import { clusterLocations, getBubbleSize } from '../lib/clusters.js'
 import { drawBlobs, place } from '../lib/drawBlobs.js'
 
 export function createPinLayer(map, icons) {
@@ -11,13 +11,14 @@ export function createPinLayer(map, icons) {
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
   const calm = matchMedia('(prefers-reduced-motion: reduce)')
+  const font = getComputedStyle(document.body).fontFamily
   canvas.style.cssText = 'position:absolute;pointer-events:none'
 
   let blobs = []
   let view = null
   let level = null // the zoom, in half steps, that the pins are grouped for
   let isStale = true
-  let options = { locations: [], soloId: null, liftedIds: new Set() }
+  let options = { locations: [], soloId: null, liftedIds: new Set(), openIds: new Set() }
   let frame = 0
   let last = 0
 
@@ -46,6 +47,7 @@ export function createPinLayer(map, icons) {
     }
     canvas.style.transform = `translate(${corner.x - width / 2}px, ${corner.y - height / 2}px)`
     ctx.setTransform(density, 0, 0, density, 0, 0)
+    ctx.font = `700 13px ${font}` // changing the size of a canvas resets it
     return true
   }
 
@@ -66,8 +68,9 @@ export function createPinLayer(map, icons) {
     const seconds = last ? (now - last) / 1000 : 1 / 60
     last = now
     const isLifted = (item) => item.locations.some((l) => options.liftedIds.has(l.id))
-    let result = step(blobs, seconds, isLifted)
-    if (calm.matches) for (let i = 0; i < 200 && result.moving; i++) result = step(result.blobs, 1 / 30, isLifted)
+    const isOpen = (item) => item.locations.some((l) => options.openIds.has(l.id))
+    let result = step(blobs, seconds, isLifted, isOpen)
+    if (calm.matches) for (let i = 0; i < 200 && result.moving; i++) result = step(result.blobs, 1 / 30, isLifted, isOpen)
     blobs = result.blobs
 
     ctx.clearRect(0, 0, view.width, view.height)
@@ -90,7 +93,8 @@ export function createPinLayer(map, icons) {
       refresh()
     },
     refresh,
-    // The pin or bubble at a point in the map, as { locations, x, y }.
+    // The pin or bubble at a point in the map, as { locations, x, y }. The last two are
+    // the middle of its top, once it is open.
     find(x, y) {
       if (!view) return null
       let best = null
@@ -101,7 +105,9 @@ export function createPinLayer(map, icons) {
           Math.abs(x - shape.x) < shape.width / 2 + 3 && y > shape.y - shape.height / 2 - 3 && y < shape.y + Math.max(shape.height / 2, shape.rise) + 3
         const depth = shape.y + shape.rise + blob.lift * 1e5
         if (isInside && (!best || depth > best.depth)) {
-          best = { depth, locations: blob.item.locations, x: shape.x, y: shape.y - shape.height / 2 }
+          const { locations } = blob.item
+          const height = locations.length > 1 ? getBubbleSize(locations, true).height * shape.scale : shape.height
+          best = { depth, locations, x: shape.x, y: shape.y - height / 2 }
         }
       }
       return best

@@ -1,5 +1,6 @@
 import { getCategory } from '../lib/categories.js'
 import CategoryIcon from './CategoryIcon.js'
+import MediaThumb from './MediaThumb.js'
 
 export default function LocationList({ locations, total, status, selectedId, onHover, onSelect, onRetry, onImport }) {
   return (
@@ -24,13 +25,19 @@ export default function LocationList({ locations, total, status, selectedId, onH
 
       {status === 'loading' && (
         <div aria-hidden="true">
-          {[0, 1, 2, 3, 4, 5].map((row) => <div key={row} className="card ghost"><span className="card-icon" /><span className="card-text"><i /><i /></span></div>)}
+          {[0, 1, 2, 3, 4, 5].map((row) => (
+            <div key={row} className="card ghost">
+              <span className="card-icon" />
+              <span className="card-text"><i /><i /></span>
+            </div>
+          ))}
         </div>
       )}
 
       <ul>
         {locations.map((location) => {
           const { label, color } = getCategory(location.category)
+          const cover = location.media.find((item) => item.status === 'ready')
           return (
             <li key={location.id}>
               <button
@@ -42,7 +49,10 @@ export default function LocationList({ locations, total, status, selectedId, onH
                 onFocus={() => onHover(location.id)}
                 onBlur={() => onHover(null)}
               >
-                <span className="card-icon"><CategoryIcon category={location.category} size={26} /></span>
+                <span className="card-icon">
+                  {cover && <MediaThumb item={cover} />}
+                  <CategoryIcon category={location.category} size={cover ? 14 : 26} />
+                </span>
                 <span className="card-text">
                   <strong>{location.name}</strong>
                   <span className="muted">{[label, location.address].filter(Boolean).join(' · ')}</span>

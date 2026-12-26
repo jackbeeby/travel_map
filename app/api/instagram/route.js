@@ -1,0 +1,49 @@
+import { isFromInstagram, readReels } from '../../../lib/instagram.js'
+import { broadcastChange } from '../../../lib/live.js'
+import { addReel, convertWaiting } from '../../../lib/media.js'
+import { hasStorage } from '../../../lib/storage.js'
+
+// The only address that should be open to the internet. See docs/INSTAGRAM.md.
+export const dynamic = 'force-dynamic'
+
+const MAX_SIZE = 1024 * 1024 // messages are text, so 1 MB is plenty
+const refuse = (status) => new Response(null, { status })
+
+// Meta calls this once, to check that the address is ours.
+export async function GET(request) {
+  const { searchParams } = new URL(request.url)
+  const token = process.env.INSTAGRAM_VERIFY_TOKEN
+  if (!token || searchParams.get('hub.verify_token') !== token) return refuse(403)
+  return new Response(searchParams.get('hub.challenge'), { headers: { 'Content-Type': 'text/plain' } })
+}
+
+// Meta calls this for every message. It only queues the work, as Meta wants a quick
+// answer. Anything but 200 makes it try again later.
+export async function POST(request) {
+  const secret = process.env.INSTAGRAM_APP_SECRET
+  if (!secret || !hasStorage) return refuse(503)
+
+  const body = await readText(request.body)
+  if (body === null) return refuse(413)
+  if (!isFromInstagram(body, request.headers.get('x-hub-signature-256'), secret)) return refuse(403)
+
+  const reels = readReels(JSON.parse(body))
+  for (const reel of reels) await addReel(reel)
+  if (reels.length > 0) {
+    broadcastChange()
+    convertWaiting()
+  }
+  return new Response('OK')
+}
+
+// Returns null when it is too long. Stops reading then, as anyone can call this.
+async function readText(stream) {
+  const chunks = []
+  let size = 0
+  for await (const chunk of stream || []) {
+    size += chunk.length
+    if (size > MAX_SIZE) return null
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks).toString()
+}

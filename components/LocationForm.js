@@ -3,11 +3,12 @@ import { Check, X } from 'lucide-react'
 import { CATEGORIES } from '../lib/categories.js'
 import { isValidLink } from '../lib/locations.js'
 import CategoryIcon from './CategoryIcon.js'
+import MediaStrip from './MediaStrip.js'
 
 // Adds a new location, or edits one when `form` has an id. Edits are saved by
 // themselves. The values live in TravelMap because dragging the pin on the map
-// changes them too. `onChange` gets only the fields that changed.
-export default function LocationForm({ form, saveState, onChange, onAdd, onClose }) {
+// changes them too. `onChange` gets only the fields that changed. Photos need a place that exists.
+export default function LocationForm({ form, media, saveState, onOpenMedia, onUpload, onChange, onAdd, onClose }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const isNew = !form.id
@@ -40,6 +41,8 @@ export default function LocationForm({ form, saveState, onChange, onAdd, onClose
           <input value={form.name} onChange={setField('name')} required maxLength={200} autoFocus={!form.name} />
           {!isNew && !form.name.trim() && <span className="error">A place needs a name. The old one is kept for now.</span>}
         </label>
+
+        {media && <MediaStrip media={media} onOpen={onOpenMedia} onUpload={onUpload} />}
 
         <fieldset className="category-picker">
           <legend>What is it?</legend>

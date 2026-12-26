@@ -33,7 +33,7 @@ add to, and pleasant to plan trips from.
 | 13 | Next.js, no TypeScript, few packages, front and back end in one app | [x] |
 | 14 | Postgres, run with Docker Compose | [x] |
 | 15 | Bonus: usable as an iPhone app from the same code | [~] can be added to the home screen; not tried on a real iPhone. App Store version is Phase 3 |
-| 16 | Crowded pins join into one bubble showing each icon, with a blobby transition | [x] |
+| 16 | Crowded pins join into one bubble showing its three most common icons and "+5" for the rest, which appear on hover, with a blobby transition | [x] |
 | 17 | Smooth, Airbnb-like look and motion: nothing stutters, everything reacts | [x] measured on a Mac; not tried on a real iPhone |
 | 18 | Unknown addresses open the main page | [x] |
 
@@ -46,34 +46,29 @@ Nothing here gets built until it is asked for.
 - [x] Import our FacilMap map (from the GeoJSON file; nearly all are still in Other)
 - [ ] Decide where it is hosted, and how it is protected (see Risks)
 
-**Phase 2, photos, videos and reels** (asked for; design below, choices still open)
+**Phase 2, photos, videos and reels** (built; how it works is in DOCUMENTATION.md)
 
 *Step A: photos and videos on places*
-- [ ] Keep files in S3 storage. Any S3 service works; the address and keys are in `.env`
-- [ ] Add photos and videos to a place, shown in its panel and on its list card
-- [ ] Make them smaller and playable in every browser, with a still picture for videos
-- [ ] Compose files, backup steps and documentation updated
+- [x] Keep files in S3 storage. Any S3 service works; the address and keys are in `.env`
+- [x] Add photos and videos to a place, shown in its panel and on its list card
+- [x] Make them smaller and playable in every browser, with a still picture for videos
+- [x] Compose files, backup steps and documentation updated
 
 *Step B: reels inbox*
-- [ ] An inbox of videos that are not on a place yet
-- [ ] Create one or more places from a video, or attach it to places that exist. One
+- [x] An inbox of videos that are not on a place yet
+- [x] Create one or more places from a video, or attach it to places that exist. One
       stored video can belong to many places
 
 *Step C: Instagram*
-- [ ] A reel sent to our own Instagram account appears in the inbox by itself
-
-How it is meant to work:
-- Table `media` holds one row per file (kind, status, storage names, size, caption, where it
-  came from, and Instagram's message ID so that nothing arrives twice). Table
-  `location_media` links files to places, many to many.
-- The bucket stays private. The app passes files on, so only the app needs to reach it.
-- `ffmpeg` in the Docker image converts one file at a time, in the background. The queue is
-  the `media` table itself, so a restart carries on where it stopped.
-- Steps B and C use what step A builds. Instagram is only another way into the inbox.
+- [ ] A reel sent to our own Instagram account appears in the inbox by itself. Built and
+      tested with made-up messages; not yet with the real Instagram or a real R2 bucket
 
 What Meta's documentation says (read 2026-12-26):
 - An app that serves only our own account needs no App Review. The account must be a
   professional one (business or creator, free), and the Meta app must be published.
+- **Before an app can be published, it must be connected to a business that completed
+  Business Verification.** If we cannot do that, the app could fetch messages itself
+  instead (next points), or reels are added by hand.
 - Only messages from people with a role on the Meta app arrive by webhook. That suits us:
   strangers cannot fill the inbox.
 - A shared reel comes with its video address, caption and video ID. No link to the reel
@@ -82,8 +77,7 @@ What Meta's documentation says (read 2026-12-26):
   (Conversations API, needs none; details of the 20 newest messages per conversation).
 - Access lasts 60 days, and can be renewed by the app before then.
 - Not documented: whether reels with downloads turned off or licensed music still come
-  with a video. Test with real reels before building step C. Uploading by hand is the
-  way around it.
+  with a video. Test with real reels. Uploading by hand is the way around it.
 
 **Later, ideas**
 - Tick places as "been there"
@@ -111,9 +105,13 @@ What Meta's documentation says (read 2026-12-26):
 | 2026-12-26 | An edit sends only the fields that changed (`PATCH`) | Edits save by themselves, so sending the whole place could undo what someone else just changed on another device. |
 | 2026-12-26 | GitHub Actions builds the image for Intel/AMD and ARM, and stores it on GitHub (`ghcr.io`) | The server needs two small files and no code. Tests run first. |
 | 2026-12-26 | On a server the app is reachable only from the server itself until `BIND_ADDRESS` is changed | There is no login, and Docker goes around firewalls such as ufw. Opening it up should be a choice. |
+| 2026-12-26 | Photos and videos are kept in Cloudflare R2, through the S3 API (`aws4fetch`) | Survives the server failing, and MinIO's free version is no longer maintained. Any S3 service can take its place. |
+| 2026-12-26 | Only the converted copy is kept: 720p H.264, or a 1600 pixel JPEG | Plays everywhere and takes little space. The original quality is gone. |
+| 2026-12-26 | Instagram pushes reels to us. Only `/api/instagram` is opened, through a tunnel | Arrives at once. Everything else stays private, as there is no login. |
+| 2026-12-26 | A reel that no place uses goes back to the inbox; a photo that no place uses is deleted | Reels are kept in case they go offline. Photos would only pile up. |
 | 2026-12-26 | FacilMap routes (lines) are not imported | The MVP has places only. The import says how many were skipped. |
 
-Packages: `next`, `react`, `react-dom`, `pg` (database),
+Packages: `next`, `react`, `react-dom`, `pg` (database), `aws4fetch` (S3 storage),
 `@vis.gl/react-google-maps` (Google's React map components), `lucide-react` (icons). The font, Figtree, is
 downloaded once when the app is built (so building needs internet), and served by us.
 
@@ -158,6 +156,7 @@ works, and how to extend it.
 | 2026-12-26 | Remove the Save changes button and save every edit to a place automatically | Done. Edits save shortly after you stop typing, and at once when you close the form. An empty name or unfinished link keeps its old value; without a connection it keeps trying while the page is open. New places still use Add to map |
 | 2026-12-26 | Check that the code is clean, consistent and easy to extend, and document everything | Done. New `docs/DOCUMENTATION.md`. Edits now send only what changed; a blank place is defined once; tests fail when a new field or category is only half added. The Docker setup was built and run for the first time, and works |
 | 2026-12-26 | Get it ready for the server: a Compose file to upload, and the Docker image on GitHub | Done: `deploy/`, `docs/DEPLOY.md` and a GitHub workflow. Tested on a Mac with a copy of all places |
-| 2026-12-26 | Photos and videos on places, kept in S3 storage; reels sent to our Instagram account saved, converted, and turned into one or more places | Researched and designed (Roadmap, Phase 2). Waiting for the choices on storage and how reels arrive; nothing built yet |
+| 2026-12-26 | Photos and videos on places, kept in S3 storage; reels sent to our Instagram account saved, converted, and turned into one or more places | Built. Tested with a local S3 server and made-up Instagram messages. Needs an R2 bucket, and a Meta app that can be published: see `docs/STORAGE.md` and `docs/INSTAGRAM.md` |
 | 2026-12-26 | Deploying the Compose file on the server fails with "failed to destroy existing containers" | Open. The file and the image are fine; the message matches Komodo 1.x, whose `docker compose down` before the deploy fails and hides the reason. Waiting for the output of that command on the server |
 | 2026-12-26 | Send any address that is not a real page, such as `/840439`, to the main page | Done with one catch-all page. Unknown `/api` and `/_next` addresses still answer 404, as programs need that. The redirect is temporary (307), so browsers do not remember it if a page is added there later |
+| 2026-12-26 | Show at most three icons in a bubble, most common first, then "+5" for the rest; show those while hovering | Done. The number counts kinds of places, not places. The others flow out of the number and back. On a phone there is no hovering; a tap zooms in as before |

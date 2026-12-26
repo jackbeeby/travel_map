@@ -1,18 +1,15 @@
-import { query, transaction } from '../../../../lib/db.js'
+import { transaction } from '../../../../lib/db.js'
+import { readId } from '../../../../lib/ids.js'
 import { broadcastChange } from '../../../../lib/live.js'
 import { cleanLocation, toParams, UPDATE_SQL } from '../../../../lib/locations.js'
+import { deleteLocation } from '../../../../lib/media.js'
 
 const notFound = () => Response.json({ error: 'That place no longer exists.' }, { status: 404 })
-
-async function readId(params) {
-  const { id } = await params
-  return /^\d{1,9}$/.test(id) ? Number(id) : null
-}
 
 // Send only the fields that changed. The others stay as they are, so two people can
 // edit different things about the same place.
 export async function PATCH(request, { params }) {
-  const id = await readId(params)
+  const id = readId((await params).id)
   if (id === null) return notFound()
   const changes = await request.json().catch(() => null)
 
@@ -33,10 +30,8 @@ export async function PATCH(request, { params }) {
 }
 
 export async function DELETE(request, { params }) {
-  const id = await readId(params)
-  if (id === null) return notFound()
-  const [deleted] = await query('DELETE FROM locations WHERE id = $1 RETURNING id', [id])
-  if (!deleted) return notFound()
+  const id = readId((await params).id)
+  if (id === null || !(await deleteLocation(id))) return notFound()
   broadcastChange()
-  return Response.json(deleted)
+  return Response.json({ id })
 }

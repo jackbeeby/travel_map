@@ -1,16 +1,21 @@
 import { useState } from 'react'
-import { ExternalLink, Navigation, Pencil, Trash2, X } from 'lucide-react'
+import { Check, Clapperboard, ExternalLink, Navigation, Pencil, Trash2, X } from 'lucide-react'
 import { getCategory } from '../lib/categories.js'
 import CategoryIcon from './CategoryIcon.js'
 import HoldButton from './HoldButton.js'
+import MediaStrip from './MediaStrip.js'
 
-export default function LocationDetails({ location, onEdit, onDelete, onClose }) {
+// `reel` is the one whose places are being added, if any.
+export default function LocationDetails({ location, reel, onAddReel, onOpenMedia, onUpload, onEdit, onDelete, onClose }) {
   const [error, setError] = useState('')
   const { label, color } = getCategory(location.category)
 
-  async function handleDelete() {
+  const hasReel = reel && location.media.some((item) => item.id === reel.id)
+
+  async function attempt(work) {
+    setError('')
     try {
-      await onDelete()
+      await work()
     } catch (problem) {
       setError(problem.message)
     }
@@ -25,6 +30,13 @@ export default function LocationDetails({ location, onEdit, onDelete, onClose })
 
       <div className="panel-body">
         <h2>{location.name}</h2>
+        {reel && (
+          <button className="button" disabled={hasReel} onClick={() => attempt(onAddReel)}>
+            {hasReel ? <Check size={16} aria-hidden="true" /> : <Clapperboard size={16} aria-hidden="true" />}
+            {hasReel ? 'Has this reel' : 'Add the reel here'}
+          </button>
+        )}
+        <MediaStrip media={location.media} onOpen={onOpenMedia} onUpload={onUpload} />
         {location.address && <p className="muted">{location.address}</p>}
         {location.notes
           ? <p className="notes">{location.notes}</p>
@@ -47,7 +59,7 @@ export default function LocationDetails({ location, onEdit, onDelete, onClose })
           label="Hold to delete"
           readyLabel="Let go to delete"
           icon={<Trash2 size={16} aria-hidden="true" />}
-          onHeld={handleDelete}
+          onHeld={() => attempt(onDelete)}
         />
         <button className="button primary" onClick={onEdit}><Pencil size={16} aria-hidden="true" /> Edit</button>
       </div>

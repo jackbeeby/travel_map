@@ -23,7 +23,12 @@ export default function MapMarkers({ map, layerRef, locations, selectedId, hover
   }, [map, layerRef])
 
   useEffect(() => {
-    layerRef.current.update({ locations, soloId: selectedId, liftedIds: new Set([selectedId, hoveredId, ...pointedIds]) })
+    layerRef.current.update({
+      locations,
+      soloId: selectedId,
+      liftedIds: new Set([selectedId, hoveredId, ...pointedIds]),
+      openIds: new Set(pointedIds),
+    })
   }, [map, layerRef, locations, selectedId, hoveredId, pointedIds])
 
   // The icons, once, for the canvas to copy.

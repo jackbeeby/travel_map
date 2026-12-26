@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { getShape, regroup, step } from '../lib/blobs.js'
 import { getCameraFor, planFlight, toPixels } from '../lib/camera.js'
-import { clusterLocations, countCategories } from '../lib/clusters.js'
+import { clusterLocations, countCategories, getBubbleSize, getCell } from '../lib/clusters.js'
 
 const places = [
   { id: 1, lat: -45.0317, lng: 168.6595, category: 'food' }, // Queenstown
@@ -41,6 +41,24 @@ test('counts each kind of place, most common first', () => {
   assert.deepEqual(countCategories(places).map((c) => [c.id, c.count]), [['hike', 2], ['food', 1], ['viewpoint', 1]])
 })
 
+const kinds = ['food', 'cafe', 'bar', 'hike', 'nature', 'beach', 'viewpoint', 'sight']
+const mixed = (count) => kinds.slice(0, count).map((category, id) => ({ id, lat: 10, lng: 10, category }))
+
+test('a closed bubble stays small, however many kinds of places it holds', () => {
+  const four = getBubbleSize(mixed(4))
+  const eight = getBubbleSize(mixed(8))
+  assert.ok(eight.width - four.width < 2) // only for the number of places
+  assert.ok(getBubbleSize(mixed(8), true).width > eight.width + 20)
+  assert.deepEqual(getBubbleSize(mixed(3), true), getBubbleSize(mixed(3))) // nothing more to show
+})
+
+test('icons sit in rows around the middle', () => {
+  const cells = Array.from({ length: 8 }, (_, index) => getCell(index, 8))
+  assert.equal(new Set(cells.map(({ x, y }) => `${x},${y}`)).size, 8)
+  assert.equal(cells.slice(0, 3).reduce((sum, { x }) => sum + x, 0), 0)
+  assert.equal(cells[6].x + cells[7].x, 0) // a row that is not full is centred
+})
+
 const never = () => false
 function settle(blobs) {
   for (let i = 0; i < 300; i++) {
@@ -67,6 +85,18 @@ test('pins flow into a bubble and become one, then flow apart again', () => {
   const together = settle(joining)
   assert.deepEqual(together.map((blob) => blob.item.key).sort(), ['1-2', '3', '4'])
   assert.equal(settle(regroup(together, near)).length, 4)
+})
+
+test('a bubble opens under the mouse, and closes again', () => {
+  const [blob] = settle(regroup([], clusterLocations(mixed(8), 5)))
+  const closed = getShape(blob).width
+  const always = () => true
+  for (let i = 0; i < 120; i++) step([blob], 1 / 60, never, always)
+  assert.equal(getShape(blob).width, getBubbleSize(mixed(8), true).width)
+  // When it falls apart while open, its parts start at the size it had.
+  assert.equal(getShape(regroup([blob], clusterLocations(mixed(8), 17))[0]).width, getShape(blob).width)
+  settle([blob])
+  assert.equal(getShape(blob).width, closed)
 })
 
 test('changing direction halfway carries on from the same spot', () => {
