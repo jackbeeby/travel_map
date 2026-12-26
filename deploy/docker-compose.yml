@@ -41,18 +41,6 @@ services:
       timeout: 3s
       retries: 20
 
-  # Lets Instagram reach the app. Only runs with COMPOSE_PROFILES=tunnel in .env.
-  # Open nothing but /api/instagram in it: see docs/INSTAGRAM.md.
-  tunnel:
-    image: cloudflare/cloudflared:latest
-    profiles: [tunnel]
-    restart: unless-stopped
-    command: tunnel --no-autoupdate run
-    environment:
-      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
-    depends_on:
-      - app
-
 volumes:
   work-data:
   db-data:

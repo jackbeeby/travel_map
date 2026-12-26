@@ -107,7 +107,7 @@ What Meta's documentation says (read 2026-12-26):
 | 2026-12-26 | On a server the app is reachable only from the server itself until `BIND_ADDRESS` is changed | There is no login, and Docker goes around firewalls such as ufw. Opening it up should be a choice. |
 | 2026-12-26 | Photos and videos are kept in Cloudflare R2, through the S3 API (`aws4fetch`) | Survives the server failing, and MinIO's free version is no longer maintained. Any S3 service can take its place. |
 | 2026-12-26 | Only the converted copy is kept: 720p H.264, or a 1600 pixel JPEG | Plays everywhere and takes little space. The original quality is gone. |
-| 2026-12-26 | Instagram pushes reels to us. Only `/api/instagram` is opened, through a tunnel | Arrives at once. Everything else stays private, as there is no login. |
+| 2026-12-26 | Instagram pushes reels to us, straight to `/api/instagram` on the app's own address | Arrives at once. The app is live, so no tunnel is needed. Meta's signature is checked on every message. |
 | 2026-12-26 | A reel that no place uses goes back to the inbox; a photo that no place uses is deleted | Reels are kept in case they go offline. Photos would only pile up. |
 | 2026-12-26 | FacilMap routes (lines) are not imported | The MVP has places only. The import says how many were skipped. |
 
@@ -160,3 +160,4 @@ works, and how to extend it.
 | 2026-12-26 | Deploying the Compose file on the server fails with "failed to destroy existing containers" | Open. The file and the image are fine; the message matches Komodo 1.x, whose `docker compose down` before the deploy fails and hides the reason. Waiting for the output of that command on the server |
 | 2026-12-26 | Send any address that is not a real page, such as `/840439`, to the main page | Done with one catch-all page. Unknown `/api` and `/_next` addresses still answer 404, as programs need that. The redirect is temporary (307), so browsers do not remember it if a page is added there later |
 | 2026-12-26 | Show at most three icons in a bubble, most common first, then "+5" for the rest; show those while hovering | Done. The number counts kinds of places, not places. The others flow out of the number and back. On a phone there is no hovering; a tap zooms in as before |
+| 2026-12-26 | Remove the Cloudflare tunnel, as the project is live | Done. Instagram uses the app's own address. Still to decide: how the live app is protected, as it has no login |

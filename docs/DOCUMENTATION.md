@@ -82,7 +82,7 @@ All settings are in `.env`, which is never committed. `.env.example` lists them.
 | `APP_PORT`, `DB_PORT` | ports on this computer, for Docker | `3000`, `5433` |
 
 `deploy/.env.example` is the version for a server. It adds `BIND_ADDRESS` (who can
-reach the app), `APP_VERSION` (which image to run) and `TUNNEL_TOKEN` (for Instagram).
+reach the app) and `APP_VERSION` (which image to run).
 
 The app reads them when it starts, so a change needs a restart, not a rebuild.
 

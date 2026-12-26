@@ -3,7 +3,7 @@ import { broadcastChange } from '../../../lib/live.js'
 import { addReel, convertWaiting } from '../../../lib/media.js'
 import { hasStorage } from '../../../lib/storage.js'
 
-// The only address that should be open to the internet. See docs/INSTAGRAM.md.
+// Instagram calls this, so it must be reachable from the internet. See docs/INSTAGRAM.md.
 export const dynamic = 'force-dynamic'
 
 const MAX_SIZE = 1024 * 1024 // messages are text, so 1 MB is plenty
