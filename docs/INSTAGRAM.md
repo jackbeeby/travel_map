@@ -60,4 +60,7 @@ after it is converted.
 | Meta reports 503 | The secret or the storage is not in `.env` |
 | "Instagram did not include this video" | Instagram held it back, perhaps because its owner turned off downloads. Add it by hand |
 
-Not tested with the real Instagram yet: only with messages made the way Meta describes.
+The app's log (`docker compose logs app`, or *Log* in Komodo) says what arrived and what was
+downloaded, without captions or the secret part of links.
+
+With the real Instagram, reels arrive, but so far without a video that can be read.

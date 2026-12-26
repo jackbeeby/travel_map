@@ -1,4 +1,4 @@
-import { isFromInstagram, readReels } from '../../../lib/instagram.js'
+import { describeMessage, isFromInstagram, parseMessage, readReels } from '../../../lib/instagram.js'
 import { broadcastChange } from '../../../lib/live.js'
 import { addReel, convertWaiting } from '../../../lib/media.js'
 import { hasStorage } from '../../../lib/storage.js'
@@ -21,13 +21,21 @@ export async function GET(request) {
 // answer. Anything but 200 makes it try again later.
 export async function POST(request) {
   const secret = process.env.INSTAGRAM_APP_SECRET
-  if (!secret || !hasStorage) return refuse(503)
+  if (!secret || !hasStorage) {
+    console.error('Instagram: refused, INSTAGRAM_APP_SECRET or the S3 settings are missing')
+    return refuse(503)
+  }
 
   const body = await readText(request.body)
   if (body === null) return refuse(413)
-  if (!isFromInstagram(body, request.headers.get('x-hub-signature-256'), secret)) return refuse(403)
+  if (!isFromInstagram(body, request.headers.get('x-hub-signature-256'), secret)) {
+    console.error('Instagram: refused, the signature does not match INSTAGRAM_APP_SECRET')
+    return refuse(403)
+  }
 
-  const reels = readReels(JSON.parse(body))
+  const message = parseMessage(body)
+  const reels = readReels(message)
+  console.log(`Instagram: ${describeMessage(message)}, ${reels.length} to save`)
   for (const reel of reels) await addReel(reel)
   if (reels.length > 0) {
     broadcastChange()
