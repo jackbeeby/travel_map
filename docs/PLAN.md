@@ -60,8 +60,11 @@ Nothing here gets built until it is asked for.
       stored video can belong to many places
 
 *Step C: Instagram*
-- [ ] A reel sent to our own Instagram account appears in the inbox by itself. Built and
-      tested with made-up messages; not yet with the real Instagram or a real R2 bucket
+- [x] A reel sent to our own Instagram account appears in the inbox by itself (seen on the
+      live site, 2026-12-27)
+- [x] It plays in Instagram's own player, in the inbox and on its places
+- [x] A *Download* button saves our own copy. Tested with a real reel and a local S3
+      server; not yet on the live site with R2
 
 What Meta's documentation says (read 2026-12-26):
 - An app that serves only our own account needs no App Review. The account must be a
@@ -71,8 +74,8 @@ What Meta's documentation says (read 2026-12-26):
   instead (next points), or reels are added by hand.
 - Only messages from people with a role on the Meta app arrive by webhook. That suits us:
   strangers cannot fill the inbox.
-- A shared reel comes with its video address, caption and video ID. No link to the reel
-  is mentioned.
+- A shared reel comes with its address, caption and video ID. In practice the address is
+  that of its page on Instagram, not of the video.
 - Messages can be pushed to us (webhook, needs a public https address) or fetched by us
   (Conversations API, needs none; details of the 20 newest messages per conversation).
 - Access lasts 60 days, and can be renewed by the app before then.
@@ -108,6 +111,7 @@ What Meta's documentation says (read 2026-12-26):
 | 2026-12-26 | Photos and videos are kept in Cloudflare R2, through the S3 API (`aws4fetch`) | Survives the server failing, and MinIO's free version is no longer maintained. Any S3 service can take its place. |
 | 2026-12-26 | Only the converted copy is kept: 720p H.264, or a 1600 pixel JPEG | Plays everywhere and takes little space. The original quality is gone. |
 | 2026-12-26 | Instagram pushes reels to us, straight to `/api/instagram` on the app's own address | Arrives at once. The app is live, so no tunnel is needed. Meta's signature is checked on every message. |
+| 2026-12-27 | Reels play in Instagram's player; a copy is only made when someone presses *Download*, with `yt-dlp` in the Docker image (about 190 MB) | Instagram sends no video. `yt-dlp` is kept up to date by others, and needs no login. Instagram's terms do not allow it and it can break, so nothing else depends on it. |
 | 2026-12-26 | A reel that no place uses goes back to the inbox; a photo that no place uses is deleted | Reels are kept in case they go offline. Photos would only pile up. |
 | 2026-12-26 | FacilMap routes (lines) are not imported | The MVP has places only. The import says how many were skipped. |
 
@@ -161,4 +165,5 @@ works, and how to extend it.
 | 2026-12-26 | Send any address that is not a real page, such as `/840439`, to the main page | Done with one catch-all page. Unknown `/api` and `/_next` addresses still answer 404, as programs need that. The redirect is temporary (307), so browsers do not remember it if a page is added there later |
 | 2026-12-26 | Show at most three icons in a bubble, most common first, then "+5" for the rest; show those while hovering | Done. The number counts kinds of places, not places. The others flow out of the number and back. On a phone there is no hovering; a tap zooms in as before |
 | 2026-12-26 | Remove the Cloudflare tunnel, as the project is live | Done. Instagram uses the app's own address. Still to decide: how the live app is protected, as it has no login |
-| 2026-12-27 | Reels arrive from Instagram, but fail with "This file could not be read as a photo or video" | Open. Probably a link to the web page of the reel instead of the video; waiting for a check on the server. The app now says so, and logs what it received. Also fixed: long reel IDs lost their last digits, so a different reel could be skipped |
+| 2026-12-27 | Reels arrive from Instagram, but fail with "This file could not be read as a photo or video" | Found: Instagram sends a link to the web page of the reel, not the video. Solved by the next request. Also fixed: long reel IDs lost their last digits, so a different reel could be skipped |
+| 2026-12-27 | Show reels in Instagram's player, and still be able to download them inside the site | Done, see Step C. Reels that failed before turn into playable ones by themselves |

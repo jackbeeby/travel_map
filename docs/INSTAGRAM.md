@@ -4,8 +4,11 @@ Send a reel to your own Instagram account, and it appears under **Reels** in the
 Set up [storage](STORAGE.md) first.
 
 ```
-Instagram  ->  https://your-address/api/instagram  ->  app  ->  R2
+Instagram  ->  https://your-address/api/instagram  ->  app  ->  Reels
 ```
+
+Instagram sends a link to the reel, not the video. The app shows it in Instagram's own
+player. **Download** saves a copy in your storage, which stays when the reel goes offline.
 
 ## Check this first
 
@@ -50,8 +53,8 @@ In `.env`, make up a long password for `INSTAGRAM_VERIFY_TOKEN`, and run
 
 ## 4. Try it
 
-Send a reel to the account. It should appear under **Reels** within seconds, and be ready
-after it is converted.
+Send a reel to the account. It should appear under **Reels** within seconds, and play
+there. Then try **Download**.
 
 | What you see | Meaning |
 |---|---|
@@ -59,8 +62,15 @@ after it is converted.
 | Meta reports 403 | The app secret or verify token is wrong |
 | Meta reports 503 | The secret or the storage is not in `.env` |
 | "Instagram did not include this video" | Instagram held it back, perhaps because its owner turned off downloads. Add it by hand |
+| "Instagram did not give us this video" | The download failed. See below |
 
 The app's log (`docker compose logs app`, or *Log* in Komodo) says what arrived and what was
 downloaded, without captions or the secret part of links.
 
-With the real Instagram, reels arrive, but so far without a video that can be read.
+## Downloading
+
+`yt-dlp`, a program in the Docker image, gets the video without logging in. So it only works
+for public reels. Instagram's terms do not allow downloading like this, and it can stop
+working when Instagram changes something or gets too many requests. The player keeps working
+then. A new image has the newest `yt-dlp`: run the *Docker* workflow on GitHub again, then
+pull and redeploy. Or save the reel yourself and use **Add a video**.

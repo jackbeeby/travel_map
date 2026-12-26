@@ -26,7 +26,7 @@ export default function TravelMap({ apiKey, mapId, hasStorage }) {
 
 function App({ hasKey, mapId, hasStorage }) {
   const {
-    locations, inbox, status, reload, save, remove, addMany, uploadMedia, linkMedia, unlinkMedia, removeMedia,
+    locations, inbox, status, reload, save, remove, addMany, uploadMedia, linkMedia, unlinkMedia, removeMedia, downloadMedia,
   } = useLocations()
   const { state: saveState, saveSoon, saveNow, forget, dismiss } = useAutosave(save)
 
@@ -305,6 +305,7 @@ function App({ hasKey, mapId, hasStorage }) {
                 reel={shownPanel.reel}
                 places={reelPlaces}
                 onOpenPlace={goToLocation}
+                onDownload={downloadMedia}
                 onDelete={deleteReel}
                 onClose={() => setReelId(null)}
               />
@@ -331,6 +332,7 @@ function App({ hasKey, mapId, hasStorage }) {
           leaving={mediaLeaving}
           onShow={(itemId) => setOpenMedia({ locationId: mediaLocation.id, itemId })}
           onRemove={(item) => unlinkMedia(item.id, mediaLocation.id)}
+          onDownload={downloadMedia}
           onUseReel={startReel}
           onClose={() => setOpenMedia(null)}
         />

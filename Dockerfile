@@ -7,11 +7,11 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM node:22-alpine
+FROM node:22-alpine AS app
 WORKDIR /app
 ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
-# ffmpeg converts photos and videos. /data holds uploads until that is done.
-RUN apk add --no-cache ffmpeg && mkdir /data && chown node:node /data
+# ffmpeg converts photos and videos, yt-dlp downloads reels. /data holds uploads until that is done.
+RUN apk add --no-cache ffmpeg yt-dlp && mkdir /data && chown node:node /data
 ENV WORK_DIR=/data
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static

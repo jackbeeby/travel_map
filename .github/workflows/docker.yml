@@ -49,5 +49,7 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          # Instagram changes often, so every build gets the newest yt-dlp.
+          no-cache-filters: app
           cache-from: type=gha
           cache-to: type=gha,mode=max

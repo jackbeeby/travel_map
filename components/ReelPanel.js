@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { Trash2, X } from 'lucide-react'
 import { getCategory } from '../lib/categories.js'
 import CategoryIcon from './CategoryIcon.js'
+import DownloadButton from './DownloadButton.js'
 import HoldButton from './HoldButton.js'
 import { MediaPlayer } from './MediaViewer.js'
 
 // Stays open while you add the places of one reel: every place that is added in the
 // meantime gets this reel.
-export default function ReelPanel({ reel, places, onOpenPlace, onDelete, onClose }) {
+export default function ReelPanel({ reel, places, onOpenPlace, onDownload, onDelete, onClose }) {
   const [error, setError] = useState('')
 
   async function handleDelete() {
@@ -27,6 +28,7 @@ export default function ReelPanel({ reel, places, onOpenPlace, onDelete, onClose
 
       <div className="panel-body">
         <div className="reel-player"><MediaPlayer item={reel} /></div>
+        <DownloadButton item={reel} onDownload={onDownload} />
         {places.length > 0 && (
           <ul className="reel-places">
             {places.map((place) => (

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHmac } from 'node:crypto'
-import { describeMessage, isFromInstagram, parseMessage, readReels } from '../lib/instagram.js'
+import { describeMessage, getReelPage, isFromInstagram, parseMessage, readReels } from '../lib/instagram.js'
 
 const wrap = (message) => ({ object: 'instagram', entry: [{ id: '1', messaging: [{ sender: { id: '2' }, message }] }] })
 const reel = { type: 'ig_reel', payload: { reel_video_id: 123, title: 'Best ramen in Osaka', url: 'https://example.com/reel' } }
@@ -16,8 +16,18 @@ test('only messages with the right signature are from Instagram', () => {
 
 test('a shared reel is read with its caption', () => {
   assert.deepEqual(readReels(wrap({ mid: 'm1', attachments: [reel] })), [
-    { sourceId: 'reel:123', url: 'https://example.com/reel', caption: 'Best ramen in Osaka', error: '' },
+    { sourceId: 'reel:123', url: 'https://example.com/reel', link: '', caption: 'Best ramen in Osaka', error: '' },
   ])
+})
+
+test('a link to the page of a reel is kept as a link', () => {
+  const page = { ...reel, payload: { ...reel.payload, url: 'https://www.instagram.com/reel/Ab_1-x/?igsh=abc' } }
+  assert.deepEqual(readReels(wrap({ mid: 'm1', attachments: [page] })), [
+    { sourceId: 'reel:123', url: '', link: 'https://www.instagram.com/reel/Ab_1-x/', caption: 'Best ramen in Osaka', error: '' },
+  ])
+  for (const other of ['https://www.instagram.com/someone/', 'https://www.instagram.com.evil.com/reel/a/', 'http://www.instagram.com/reel/a/', undefined]) {
+    assert.equal(getReelPage(other), '', String(other))
+  }
 })
 
 test('reels whose long IDs differ only in the last digit stay apart', () => {

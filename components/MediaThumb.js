@@ -1,9 +1,13 @@
-import { CircleAlert, LoaderCircle, Play } from 'lucide-react'
+import { CircleAlert, Clapperboard, LoaderCircle, Play } from 'lucide-react'
 
 // The still picture of a photo or video, or how far it is.
 export default function MediaThumb({ item }) {
   if (item.status === 'failed') {
     return <span className="thumb" title={item.error}><CircleAlert size={22} aria-label="Something went wrong" /></span>
+  }
+  // Only on Instagram, so there is no picture of it here.
+  if (item.status === 'linked') {
+    return <span className="thumb"><Clapperboard size={26} aria-label="Reel on Instagram" /></span>
   }
   if (item.status !== 'ready') {
     return <span className="thumb"><LoaderCircle className="spin" size={22} aria-label="Converting" /></span>

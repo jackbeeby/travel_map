@@ -89,8 +89,8 @@ npm install && npm run dev
 
 ### Without Docker
 
-Needs Node 22 and Postgres (`brew install postgresql@14` or newer), and ffmpeg for photos
-and videos (`brew install ffmpeg`). Create `.env` as above. Then, once only, make a database in the git-ignored `.postgres` folder.
+Needs Node 22 and Postgres (`brew install postgresql@14` or newer), and ffmpeg and yt-dlp
+for photos, videos and reels (`brew install ffmpeg yt-dlp`). Create `.env` as above. Then, once only, make a database in the git-ignored `.postgres` folder.
 When asked for a password, use the `POSTGRES_PASSWORD` from `.env`:
 
 ```bash

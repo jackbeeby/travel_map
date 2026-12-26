@@ -38,8 +38,8 @@ Instagram -------------------------------> /api/instagram -------> the same queu
 | `lucide-react` | icons |
 | `aws4fetch` | signing requests to the S3 storage |
 
-`ffmpeg` converts photos and videos. It is in the Docker image; for `npm run dev`, install
-it yourself (`brew install ffmpeg`).
+`ffmpeg` converts photos and videos, and `yt-dlp` downloads reels. Both are in the Docker
+image; for `npm run dev`, install them yourself (`brew install ffmpeg yt-dlp`).
 
 There is no TypeScript, CSS framework, database layer (ORM) or animation package.
 The font, Figtree, is downloaded while building, so a build needs internet.
@@ -58,7 +58,9 @@ The font, Figtree, is downloaded while building, so a build needs internet.
 - **Filter** by category. **Import** from FacilMap, files or a pasted list.
 - **Photos and videos** on every place. The first one is also on its card in the list.
 - **Reels:** videos sent to our Instagram account, or added by hand, wait under *Reels*. Open
-  one, and every place you add gets that reel. One reel can be on many places.
+  one, and every place you add gets that reel. One reel can be on many places. A reel from
+  Instagram plays in Instagram's own player until you press *Download*, which saves a copy
+  that stays when the reel goes offline.
 - **Live:** changes appear on every open device.
 - **Phone:** the list and panels become sheets. The site can go on the home screen.
 - **Unknown addresses**, such as `/840439`, open the main page. Unknown `/api` and
@@ -112,6 +114,7 @@ components/
   Dialog.js              the window around import, reels and large photos
   MediaStrip.js          the photos of a place in a row; MediaThumb.js is one of them
   MediaViewer.js         photos and videos, large
+  DownloadButton.js      saves a copy of a reel from Instagram
   UploadButton.js        chooses and uploads files
   InboxDialog.js         reels that are not on a place yet
   ReelPanel.js           one reel, while you add its places
@@ -120,7 +123,7 @@ lib/
   schema.js, db.js       tables; connection, queries and transactions
   locations.js           fields of a place, checks, and SQL for saving
   media.js               photos and videos: adding, linking, and the queue
-  convert.js             makes them small and web friendly, with ffmpeg
+  convert.js             makes them small and web friendly, with ffmpeg; downloads reels with yt-dlp
   storage.js             S3: saving, deleting, and links that expire
   instagram.js           checks and reads messages from Instagram
   ids.js                 reads the id in an address
@@ -170,7 +173,8 @@ the database. Longer text is cut off, and an unknown category becomes `other`.
 |---|---|
 | `id`, `created_at` | set by the database |
 | `kind` | `image` or `video`. Only right once `status` is `ready` |
-| `status` | `waiting`, `converting`, `ready` or `failed` (with the reason in `error`) |
+| `status` | `linked` (only on Instagram), `waiting`, `converting`, `ready` or `failed`. `error` has the reason when it failed, or when a `linked` one could not be downloaded |
+| `link` | the page of the reel on Instagram, or empty |
 | `is_reel` | goes back to the inbox when no place uses it. Others are deleted then |
 | `caption` | the text of the reel |
 | `file_key`, `thumb_key` | names in the storage |
@@ -198,6 +202,7 @@ Everything is JSON. Errors look like `{ "error": "A sentence for the user" }`.
 | `GET /api/media` | reels that are not on a place | 200, a list |
 | `POST /api/media?location=ID` | uploads a file (the body is the file itself, at most 1 GB). Without a location it goes to the inbox | 201, `{ id }`; 404, 413, 503 |
 | `DELETE /api/media/:id` | deletes it everywhere | 200; 404 |
+| `POST /api/media/:id/download` | saves a copy of a `linked` reel, in the background | 202; 404, 503 |
 | `GET /api/media/:id/file`, `/thumb` | the file, or its still picture | 302 to the storage; 404 |
 | `PUT`, `DELETE /api/media/:id/locations/:id` | puts it on a place, or takes it off | 200; 404 |
 | `GET`, `POST /api/instagram` | for Meta only: checks the address, and receives messages | 200; 403, 413, 503 |
@@ -254,7 +259,8 @@ Google's place types, FacilMap icons and imported text.
 **Photos and videos.** The table `media` is also the queue. `convertWaiting()` takes one at a
 time, so that a small server is not overloaded:
 
-1. An upload is saved in the work folder. For a reel, the file is downloaded from Instagram.
+1. An upload is saved in the work folder. For a reel, `yt-dlp` gets the video once
+   someone presses *Download*. If that fails, the reel stays `linked` and keeps its player.
 2. `convert.js` makes a JPEG of at most 1600 pixels, or an H.264 video of at most 720p and 30
    frames a second, plus a still picture. Where a photo was taken is removed.
 3. Both go to the storage. The original is deleted.

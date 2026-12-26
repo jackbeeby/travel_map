@@ -458,6 +458,10 @@ summary { cursor: pointer; font-weight: 550; }
 .reel-caption { display: -webkit-box; overflow: hidden; font-size: 14px; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .reel-player { display: grid; overflow: hidden; border-radius: 18px; background: #101718; }
 .reel-player > * { width: 100%; max-height: min(420px, 45dvh); object-fit: contain; }
+.reel-player > .instagram { height: 560px; max-height: 60dvh; }
+.instagram { width: 100%; border: 0; background: #fff; }
+.download { display: grid; justify-items: start; gap: 8px; }
+.viewer .download { padding: 16px 22px 0; }
 .reel-places { display: grid; gap: 8px; }
 .reel-places .link-button { display: flex; align-items: center; gap: 8px; color: var(--ink); }
 .reel-places svg { color: var(--color); }
@@ -466,6 +470,7 @@ summary { cursor: pointer; font-weight: 550; }
 .dialog.viewer { width: min(860px, calc(100vw - 32px)); overflow-y: auto; }
 .viewer-stage { position: relative; display: grid; place-items: center; flex: none; background: #101718; }
 .viewer-stage > :is(img, video) { max-width: 100%; max-height: clamp(180px, 100dvh - 370px, 600px); }
+.viewer-stage > .instagram { width: min(400px, 100%); height: clamp(260px, 100dvh - 370px, 640px); }
 .viewer-stage .icon-button { position: absolute; background: #fff; box-shadow: var(--shadow-small); }
 .viewer-stage .previous { left: 14px; }
 .viewer-stage .next { right: 14px; }
