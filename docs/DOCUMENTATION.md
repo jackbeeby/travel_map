@@ -51,6 +51,8 @@ The font, Figtree, is downloaded while building, so a build needs internet.
 - **Filter** by category. **Import** from FacilMap, files or a pasted list.
 - **Live:** changes appear on every open device.
 - **Phone:** the list and panels become sheets. The site can go on the home screen.
+- **Unknown addresses**, such as `/840439`, open the main page. Unknown `/api` and
+  `/_next` addresses still answer 404.
 
 There is no login. See [Known limits](#10-known-limits).
 
@@ -76,6 +78,7 @@ The app reads them when it starts, so a change needs a restart, not a rebuild.
 ```
 app/
   page.js, layout.js     the page; font, title and theme colour
+  [...path]/page.js      sends unknown addresses to the main page
   globals.css            all styling, with colours and motion at the top
   manifest.js            makes it installable on a phone
   api/                   see section 6
