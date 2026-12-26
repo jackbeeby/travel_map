@@ -1,0 +1,14 @@
+# Secrets: only the example is shared
+.env*
+!.env.example
+
+# Installed and generated
+node_modules/
+.next/
+npm-debug.log*
+
+# Database backups (see README)
+backup*.sql
+
+# macOS
+.DS_Store

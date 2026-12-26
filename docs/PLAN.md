@@ -108,3 +108,4 @@ google_place_id, created_at, updated_at.
 |---|---|---|
 | 2026-12-26 | Keep all documentation, requests and plans in the repository | This file, plus rules in `CLAUDE.md` |
 | 2026-12-26 | Build the MVP described in section 2 | Built; `[~]` items need a Google key or our real data |
+| 2026-12-26 | Recreate the missing `.gitignore`, `.env.example` and `.dockerignore` | Done. Secrets stay out of git and the Docker image, and the README's first setup step has its file |
