@@ -51,6 +51,7 @@ Nothing here gets built until it is asked for.
 *Step A: photos and videos on places*
 - [x] Keep files in S3 storage. Any S3 service works; the address and keys are in `.env`
 - [x] Add photos and videos to a place, shown in its panel and on its list card
+- [x] Drop them on the open place, or videos on the *Reels* window
 - [x] Make them smaller and playable in every browser, with a still picture for videos
 - [x] Compose files, backup steps and documentation updated
 
@@ -102,7 +103,7 @@ What Meta's documentation says (read 2026-12-26):
 | 22 | Every map has an address, such as `/mypublicmap`, that its owner can change if the new one is free | [x] |
 | 23 | Signed in, your main map is at `/`. Any map you can open, also someone else's, can be your main map | [x] |
 | 24 | Our map stays public at its own address and belongs to the owner's account. Its places do not change | [x] |
-| 25 | A place shows the initials of who added it | [x] |
+| 25 | An open place shows the initials of who added it, and "Added by" with the name when pointing at them. Not on the map or in the list | [x] |
 | 26 | Visitors without an account are told apart by a cookie, and a map's settings can delete what they added, many at a time | [x] |
 | 27 | All of this is on settings pages, not on the map | [x] |
 | 28 | Prepared for Claude (MCP): adding and changing places is in `lib/mapPlaces.js`, apart from web requests | [x] |
@@ -195,3 +196,5 @@ works, and how to extend it.
 | 2026-12-27 | R2 keys were in `deploy/.env.example` on GitHub (commit `91dcca5`) | Removed from the file. They stay in the history, so the owner has to delete that key in Cloudflare |
 | 2026-12-27 | Signing in with a passkey locally says "That was cancelled, or took too long" | Explained, no code changed. The local database has no accounts or passkeys yet. The first sign-in is with a code by email, which is printed in the terminal of `npm run dev` when no mail server is set |
 | 2026-12-27 | Update the server's Compose file for accounts | Done. `deploy/docker-compose.yml` was already right; the owner got a copy with their own data folder. Checked with `docker compose config`, not on the server |
+| 2026-12-27 | Drag and drop for uploading photos | Built for the open place, its edit form and the *Reels* window. Tested in the browser with made-up drop events |
+| 2026-12-27 | Initials only on the opened place, not on pins; no "Added by" text, except when pointing at them | Done. They are at the top, next to the close button, and also gone from the cards in the list |

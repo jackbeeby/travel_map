@@ -62,7 +62,7 @@ The font, Figtree, is downloaded while building, so a build needs internet.
 - **Edit:** saves by itself. Dragging the pin moves the place.
 - **Delete:** hold the button for 3 seconds, then let go on it.
 - **Filter** by category. **Import** from FacilMap, files or a pasted list.
-- **Photos and videos** on every place. The first one is also on its card in the list.
+- **Photos and videos** on every place. Choose them, or drop them on the open place. The first one is also on its card in the list.
 - **Reels:** videos sent to our Instagram account, or added by hand, wait under *Reels*. Open
   one, and every place you add gets that reel. One reel can be on many places. A reel from
   Instagram plays in Instagram's own player until you press *Download*, which saves a copy
@@ -71,7 +71,7 @@ The font, Figtree, is downloaded while building, so a build needs internet.
 - **Phone:** the list and panels become sheets. The site can go on the home screen.
 - **Accounts:** sign in with a passkey or a code by email. Everyone has their own maps, public
   or private, each with an address that can be changed. One of them is your main map, at `/`.
-- **Initials** of who added a place are on its pin, card and panel.
+- **Initials** of who added a place are at the top of its panel. Pointing at them shows the name.
 - **Settings** hold all the rest: sharing, members, importing, and deleting many places of a
   visitor at once.
 - **Unknown addresses**, such as `/840439`, open the main page. Unknown `/api` and
@@ -136,7 +136,7 @@ components/
   MediaStrip.js          the photos of a place in a row; MediaThumb.js is one of them
   MediaViewer.js         photos and videos, large
   DownloadButton.js      saves a copy of a reel from Instagram
-  UploadButton.js        chooses and uploads files
+  UploadButton.js        uploads files that are chosen, or dropped on its panel or window
   InboxDialog.js         reels that are not on a place yet
   ReelPanel.js           one reel, while you add its places
   CategoryIcon.js        the icon of each category
@@ -163,6 +163,7 @@ lib/
   usePasskey.js          passkeys in the browser
   useLocations.js        all places in the browser, kept up to date
   useAutosave.js         saves edits by themselves, in order
+  uploads.js             which dropped files are allowed
   usePresence.js         keeps things on screen while they animate out
   categories.js          the categories, and guessing one from words
   geo.js                 coordinates, distances and duplicates

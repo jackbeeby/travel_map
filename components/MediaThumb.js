@@ -17,7 +17,7 @@ export default function MediaThumb({ item }) {
   }
   return (
     <span className="thumb">
-      <img src={`${base}/media/${item.id}/thumb`} alt="" loading="lazy" />
+      <img src={`${base}/media/${item.id}/thumb`} alt="" loading="lazy" draggable={false} />
       {item.kind === 'video' && <Play className="thumb-play" size={16} aria-label="Video" />}
     </span>
   )

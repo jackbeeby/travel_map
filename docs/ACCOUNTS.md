@@ -46,7 +46,7 @@ Any map can be your main map: open it, then *Settings > Make this my main map*.
 
 ## Who added what
 
-A place shows the initials of who added it. Someone without an account is *Guest* with a
+An open place shows the initials of who added it, and the name when you point at them. Someone without an account is *Guest* with a
 number, recognised by a cookie. In a map's settings, members choose people or single places
 and delete those at once. Good to know:
 

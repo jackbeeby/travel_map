@@ -60,6 +60,7 @@ export default function InboxDialog({ reels, leaving, onChoose, onUpload, onDele
           icon={<Plus size={16} aria-hidden="true" />}
           label="Add a video"
           onUpload={onUpload}
+          onError={setError}
         />
       </div>
     </Dialog>

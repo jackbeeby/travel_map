@@ -444,6 +444,8 @@ summary { cursor: pointer; font-weight: 550; }
 .media-tile.add { display: grid; align-content: center; justify-items: center; gap: 6px; padding: 8px; border: 1.5px dashed #b9c4c6; color: var(--muted); font-size: 13px; font-weight: 550; text-align: center; }
 .media-tile.add:hover { border-color: var(--ink); color: var(--ink); }
 .upload { cursor: pointer; }
+.upload.dropping { border-color: var(--accent); color: var(--accent); }
+:is(.panel, .dialog):has(.dropping) { outline: 3px dashed var(--accent); outline-offset: -8px; }
 .upload input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .upload:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .upload:has(:disabled) { opacity: 0.6; cursor: default; }
@@ -508,8 +510,7 @@ summary { cursor: pointer; font-weight: 550; }
 a:is(.button, .icon-button) { color: inherit; text-decoration: none; }
 .section a:not(.button, .icon-button) { color: var(--accent); font-weight: 550; }
 .initials { display: grid; place-items: center; flex: none; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 13px; background: var(--color); color: #fff; font-size: 11px; font-weight: 700; }
-.card > .initials { align-self: center; margin-left: auto; }
-.added-by { display: flex; align-items: center; gap: 8px; }
+.panel-header > .initials { margin-left: auto; }
 
 .page { height: 100dvh; overflow-y: auto; background: var(--soft); }
 .page-content { display: grid; gap: 18px; width: min(620px, 100%); margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom)); }

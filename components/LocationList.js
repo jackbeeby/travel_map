@@ -1,6 +1,5 @@
 import { getCategory } from '../lib/categories.js'
 import CategoryIcon from './CategoryIcon.js'
-import Initials from './Initials.js'
 import MediaThumb from './MediaThumb.js'
 
 export default function LocationList({ locations, total, status, selectedId, onHover, onSelect, onRetry, onImport }) {
@@ -63,7 +62,6 @@ export default function LocationList({ locations, total, status, selectedId, onH
                   <span className="muted">{[label, location.address].filter(Boolean).join(' · ')}</span>
                   {location.notes && <span className="card-notes">{location.notes}</span>}
                 </span>
-                <Initials person={location.added_by} />
               </button>
             </li>
           )

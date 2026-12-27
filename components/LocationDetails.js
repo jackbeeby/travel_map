@@ -26,6 +26,7 @@ export default function LocationDetails({ location, canEdit, reel, onAddReel, on
     <section className="panel" aria-label={location.name} style={{ '--color': color }}>
       <div className="panel-header">
         <span className="category-label"><CategoryIcon category={location.category} /> {label}</span>
+        <Initials person={location.added_by} />
         <button className="icon-button" aria-label="Close" onClick={onClose}><X size={20} /></button>
       </div>
 
@@ -52,9 +53,6 @@ export default function LocationDetails({ location, canEdit, reel, onAddReel, on
             <Navigation size={16} aria-hidden="true" /> Open in Google Maps
           </a>
         </div>
-        {location.added_by && (
-          <p className="added-by muted"><Initials person={location.added_by} /> Added by {location.added_by.name}</p>
-        )}
       </div>
 
       {canEdit && <div className="panel-footer">
