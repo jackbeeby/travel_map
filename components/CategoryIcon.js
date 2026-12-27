@@ -1,5 +1,5 @@
 import {
-  BedDouble, Binoculars, Coffee, Landmark, MapPin, Mountain, Palette,
+  BedDouble, Binoculars, Camera, Coffee, MapPin, Mountain, Palette,
   ShoppingBag, Ticket, TrainFront, TreePine, Umbrella, Utensils, Wine,
 } from 'lucide-react'
 
@@ -12,7 +12,7 @@ const ICONS = {
   nature: TreePine,
   beach: Umbrella,
   viewpoint: Binoculars,
-  sight: Landmark,
+  photography: Camera,
   museum: Palette,
   activity: Ticket,
   shopping: ShoppingBag,

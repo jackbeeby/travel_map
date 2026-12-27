@@ -2,9 +2,10 @@
 
 import { startTransition, useCallback, useEffect, useMemo, useState } from 'react'
 import { APIProvider } from '@vis.gl/react-google-maps'
-import { Clapperboard, List, Map as MapIcon, MapPinned, MapPinPlus, Upload, X } from 'lucide-react'
+import { Clapperboard, List, Map as MapIcon, MapPinned, MapPinPlus, Settings, X } from 'lucide-react'
 import { isInBounds } from '../lib/geo.js'
 import { dropUnfinished } from '../lib/locations.js'
+import { MapApi } from '../lib/mapApi.js'
 import { useAutosave } from '../lib/useAutosave.js'
 import { useLocations } from '../lib/useLocations.js'
 import { usePresence } from '../lib/usePresence.js'
@@ -19,15 +20,30 @@ import MediaViewer from './MediaViewer.js'
 import ReelPanel from './ReelPanel.js'
 import SearchBox from './SearchBox.js'
 
-export default function TravelMap({ apiKey, mapId, hasStorage }) {
-  const app = <App hasKey={Boolean(apiKey)} mapId={mapId} hasStorage={hasStorage} />
+// `map` is { slug, name }. Without `canEdit` it can only be looked at. (`mapId` is Google's
+// name for the style of the map.) `startImport` opens the import straight away.
+export default function TravelMap({ map, canEdit, apiKey, mapId, hasStorage, startImport }) {
+  const base = `/api/maps/${map.slug}`
+  const app = (
+    <MapApi value={base}>
+      <App
+        map={map}
+        base={base}
+        canEdit={canEdit}
+        hasKey={Boolean(apiKey)}
+        mapId={mapId}
+        hasStorage={hasStorage}
+        startImport={startImport && canEdit}
+      />
+    </MapApi>
+  )
   return apiKey ? <APIProvider apiKey={apiKey}>{app}</APIProvider> : app
 }
 
-function App({ hasKey, mapId, hasStorage }) {
+function App({ map, base, canEdit, hasKey, mapId, hasStorage, startImport }) {
   const {
     locations, inbox, status, reload, save, remove, addMany, uploadMedia, linkMedia, unlinkMedia, removeMedia, downloadMedia,
-  } = useLocations()
+  } = useLocations(base)
   const { state: saveState, saveSoon, saveNow, forget, dismiss } = useAutosave(save)
 
   const [activeCategories, setActiveCategories] = useState([]) // empty means all
@@ -39,7 +55,7 @@ function App({ hasKey, mapId, hasStorage }) {
   const [hoveredId, setHoveredId] = useState(null)
   const [form, setForm] = useState(null) // the location being added or edited
   const [droppingPin, setDroppingPin] = useState(false)
-  const [importOpen, setImportOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(startImport)
   const [inboxOpen, setInboxOpen] = useState(false)
   const [reelId, setReelId] = useState(null) // the reel whose places are being added
   const [openMedia, setOpenMedia] = useState(null) // { locationId, itemId } shown large
@@ -182,8 +198,14 @@ function App({ hasKey, mapId, hasStorage }) {
   // What the details and the form need to show and add photos of a saved place.
   const mediaProps = (locationId) => ({
     onOpenMedia: (itemId) => setOpenMedia({ locationId, itemId }),
-    onUpload: hasStorage ? (file) => uploadMedia(file, locationId) : undefined,
+    onUpload: hasStorage && canEdit ? (file) => uploadMedia(file, locationId) : undefined,
   })
+
+  function closeImport() {
+    setImportOpen(false)
+    // Or it would open again when the page is reloaded.
+    if (startImport) window.history.replaceState(null, '', window.location.pathname)
+  }
 
   async function deleteSelected() {
     forget(selected.id)
@@ -195,36 +217,38 @@ function App({ hasKey, mapId, hasStorage }) {
     <div className="app">
       <header className="top-bar">
         <div className="brand">
-          <MapPinned size={26} aria-hidden="true" /> <span>Travel Map</span>
+          <MapPinned size={26} aria-hidden="true" /> <span>{map.name}</span>
         </div>
         <SearchBox
           locations={locations}
           view={view}
           onGoTo={setTarget}
-          onPick={openForm}
+          onPick={canEdit ? openForm : closePanel}
           onPickSaved={goToLocation}
-          onQuickAdd={quickAdd}
+          onQuickAdd={canEdit ? quickAdd : undefined}
         />
         <div className="top-actions">
-          <button
-            className={droppingPin ? 'button active' : 'button'}
-            disabled={!hasKey}
-            onClick={() => {
-              closePanel()
-              setDroppingPin(!droppingPin)
-            }}
-          >
-            <MapPinPlus size={18} aria-hidden="true" /> <span>Drop a pin</span>
-          </button>
-          {hasStorage && (
+          {canEdit && (
+            <button
+              className={droppingPin ? 'button active' : 'button'}
+              disabled={!hasKey}
+              onClick={() => {
+                closePanel()
+                setDroppingPin(!droppingPin)
+              }}
+            >
+              <MapPinPlus size={18} aria-hidden="true" /> <span>Drop a pin</span>
+            </button>
+          )}
+          {hasStorage && canEdit && (
             <button className="button" onClick={() => setInboxOpen(true)}>
               <Clapperboard size={18} aria-hidden="true" /> <span>Reels</span>
               {inbox.length > 0 && <small className="badge">{inbox.length}</small>}
             </button>
           )}
-          <button className="button" onClick={() => setImportOpen(true)}>
-            <Upload size={18} aria-hidden="true" /> <span>Import</span>
-          </button>
+          <a className="button" href={`/${map.slug}/settings`}>
+            <Settings size={18} aria-hidden="true" /> <span>Settings</span>
+          </a>
         </div>
       </header>
 
@@ -241,7 +265,7 @@ function App({ hasKey, mapId, hasStorage }) {
             onHover={setHoveredId}
             onSelect={goToLocation}
             onRetry={reload}
-            onImport={() => setImportOpen(true)}
+            onImport={canEdit ? () => setImportOpen(true) : undefined}
           />
         </div>
 
@@ -258,7 +282,7 @@ function App({ hasKey, mapId, hasStorage }) {
             droppingPin={droppingPin}
             onViewChange={changeView}
             onSelect={select}
-            onNewPlace={openForm}
+            onNewPlace={canEdit ? openForm : closePanel}
             onMovePin={(position) => form && changeForm(position)}
             onBackgroundClick={closePanel}
             onError={setMessage}
@@ -292,6 +316,7 @@ function App({ hasKey, mapId, hasStorage }) {
             {shownPanel.selected && (
               <LocationDetails
                 location={shownPanel.selected}
+                canEdit={canEdit}
                 reel={reel}
                 onAddReel={() => linkMedia(reel.id, shownPanel.selected.id)}
                 {...mediaProps(shownPanel.selected.id)}
@@ -329,6 +354,7 @@ function App({ hasKey, mapId, hasStorage }) {
         <MediaViewer
           location={mediaLocation}
           itemId={mediaShown.itemId}
+          canEdit={canEdit}
           leaving={mediaLeaving}
           onShow={(itemId) => setOpenMedia({ locationId: mediaLocation.id, itemId })}
           onRemove={(item) => unlinkMedia(item.id, mediaLocation.id)}
@@ -343,7 +369,7 @@ function App({ hasKey, mapId, hasStorage }) {
           locations={locations}
           leaving={importLeaving}
           onImport={addMany}
-          onClose={() => setImportOpen(false)}
+          onClose={closeImport}
           onShow={(viewport) => setTarget({ viewport })}
         />
       )}

@@ -1,5 +1,6 @@
 import { getCategory } from '../lib/categories.js'
 import CategoryIcon from './CategoryIcon.js'
+import Initials from './Initials.js'
 import MediaThumb from './MediaThumb.js'
 
 export default function LocationList({ locations, total, status, selectedId, onHover, onSelect, onRetry, onImport }) {
@@ -15,8 +16,12 @@ export default function LocationList({ locations, total, status, selectedId, onH
       )}
       {status === 'ready' && total === 0 && (
         <div className="empty">
-          <p>Search for a place above to add your first one, or bring in the ones you already have.</p>
-          <button className="button primary" onClick={onImport}>Import places</button>
+          {onImport ? (
+            <>
+              <p>Search for a place above to add your first one, or bring in the ones you already have.</p>
+              <button className="button primary" onClick={onImport}>Import places</button>
+            </>
+          ) : <p>There are no places on this map yet.</p>}
         </div>
       )}
       {status === 'ready' && total > 0 && locations.length === 0 && (
@@ -58,6 +63,7 @@ export default function LocationList({ locations, total, status, selectedId, onH
                   <span className="muted">{[label, location.address].filter(Boolean).join(' · ')}</span>
                   {location.notes && <span className="card-notes">{location.notes}</span>}
                 </span>
+                <Initials person={location.added_by} />
               </button>
             </li>
           )

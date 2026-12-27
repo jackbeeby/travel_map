@@ -18,6 +18,14 @@ services:
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
       INSTAGRAM_APP_SECRET: ${INSTAGRAM_APP_SECRET:-}
       INSTAGRAM_VERIFY_TOKEN: ${INSTAGRAM_VERIFY_TOKEN:-}
+      APP_URL: ${APP_URL:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      FIRST_MAP_ADDRESS: ${FIRST_MAP_ADDRESS:-}
+      FIRST_MAP_OWNER: ${FIRST_MAP_OWNER:-}
     volumes:
       # Uploads that still have to be converted. Finished files are in the S3 storage.
       - work-data:/data

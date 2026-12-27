@@ -1,7 +1,10 @@
+import { useContext } from 'react'
 import { CircleAlert, Clapperboard, LoaderCircle, Play } from 'lucide-react'
+import { MapApi } from '../lib/mapApi.js'
 
 // The still picture of a photo or video, or how far it is.
 export default function MediaThumb({ item }) {
+  const base = useContext(MapApi)
   if (item.status === 'failed') {
     return <span className="thumb" title={item.error}><CircleAlert size={22} aria-label="Something went wrong" /></span>
   }
@@ -14,7 +17,7 @@ export default function MediaThumb({ item }) {
   }
   return (
     <span className="thumb">
-      <img src={`/api/media/${item.id}/thumb`} alt="" loading="lazy" />
+      <img src={`${base}/media/${item.id}/thumb`} alt="" loading="lazy" />
       {item.kind === 'video' && <Play className="thumb-play" size={16} aria-label="Video" />}
     </span>
   )

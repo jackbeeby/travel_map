@@ -5,6 +5,7 @@ A shared map of places we want to go. This page is about running and using it.
 - [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md): how it works and how to extend it
 - [docs/DEPLOY.md](docs/DEPLOY.md): running it on a server
 - [docs/STORAGE.md](docs/STORAGE.md): photos and videos, on Cloudflare R2
+- [docs/ACCOUNTS.md](docs/ACCOUNTS.md): signing in, and private and public maps
 - [docs/INSTAGRAM.md](docs/INSTAGRAM.md): reels that arrive by themselves
 - [docs/PLAN.md](docs/PLAN.md): requirements, decisions, ideas and request log
 
@@ -72,8 +73,8 @@ Open the site in Safari, tap **Share**, then **Add to Home Screen**. On the same
 Wi-Fi, use your computer's address, such as `http://192.168.1.20:3000`, and add it
 to the key's allowed websites.
 
-There is no login: anyone who can open the site can change it. Do not put it on
-the public internet without protection (see Risks in the plan).
+People sign in with a passkey or a code by email. Set that up, and see who can change what,
+in [docs/ACCOUNTS.md](docs/ACCOUNTS.md).
 
 ## Develop
 

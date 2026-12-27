@@ -41,7 +41,7 @@ test('counts each kind of place, most common first', () => {
   assert.deepEqual(countCategories(places).map((c) => [c.id, c.count]), [['hike', 2], ['food', 1], ['viewpoint', 1]])
 })
 
-const kinds = ['food', 'cafe', 'bar', 'hike', 'nature', 'beach', 'viewpoint', 'sight']
+const kinds = ['food', 'cafe', 'bar', 'hike', 'nature', 'beach', 'viewpoint', 'photography']
 const mixed = (count) => kinds.slice(0, count).map((category, id) => ({ id, lat: 10, lng: 10, category }))
 
 test('a closed bubble stays small, however many kinds of places it holds', () => {

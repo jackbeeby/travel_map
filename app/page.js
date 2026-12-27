@@ -1,16 +1,14 @@
-import TravelMap from '../components/TravelMap.js'
-import { hasStorage } from '../lib/storage.js'
+import MapPage from '../components/MapPage.js'
+import SignIn from '../components/SignIn.js'
+import { getMainMap } from '../lib/maps.js'
+import { getUser } from '../lib/session.js'
 
-// Read the key when a page is requested, not when the image is built, so that
-// changing .env only needs a restart.
+// Pages depend on who asks, and on .env, so they are never made in advance.
 export const dynamic = 'force-dynamic'
 
-export default function Page() {
-  return (
-    <TravelMap
-      apiKey={process.env.GOOGLE_MAPS_API_KEY || ''}
-      mapId={process.env.GOOGLE_MAP_ID || 'DEMO_MAP_ID'}
-      hasStorage={hasStorage}
-    />
-  )
+// Your main map, or signing in.
+export default async function HomePage() {
+  const user = await getUser()
+  if (!user) return <SignIn next="/" />
+  return <MapPage map={await getMainMap(user)} user={user} />
 }

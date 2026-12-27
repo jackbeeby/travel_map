@@ -3,8 +3,8 @@
 GitHub builds the app into a Docker image after every push to `main`. The server only
 downloads that image, so it needs Docker, but not this code.
 
-There is no login: **anyone who can open the site can change or delete everything.**
-Step 2 decides who that is.
+People sign in with a passkey or a code by email: fill in the settings for that from
+[ACCOUNTS.md](ACCOUNTS.md) in step 2. A public map can be changed by **anyone with its link**.
 
 ## First time
 
@@ -80,4 +80,4 @@ Loading it again works as above. `docker compose down` keeps the places;
 - **"Your places could not be loaded" after changing the password:** the database keeps
   the password it was created with. Put the old one back.
 - **Changes only appear on other devices after a while:** a proxy in front is holding
-  back `/api/live`. Turn off buffering for it.
+  back `/api/maps/…/live`. Turn off buffering for it.

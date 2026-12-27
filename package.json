@@ -10,10 +10,13 @@
     "test": "node --test"
   },
   "dependencies": {
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.1",
     "@vis.gl/react-google-maps": "^1.10.2",
     "aws4fetch": "^1.0.20",
     "lucide-react": "^1.96.0",
     "next": "^16.5.3",
+    "nodemailer": "^11.4.0",
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

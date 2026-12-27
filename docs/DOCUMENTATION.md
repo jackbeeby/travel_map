@@ -17,18 +17,22 @@ How the app works, and how to change it safely. To install and run it, see the
 
 ## 1. Overview
 
-One Next.js app holds both the page and the API. Places are stored in Postgres.
+One Next.js app holds both the pages and the API. People have accounts, and maps with
+places, stored in Postgres. Who can do what is in [ACCOUNTS.md](ACCOUNTS.md).
 The map, search and place details come from Google.
 
 ```
 browser                                     server                  database
-TravelMap (state) -- useLocations --------> /api/locations -------> locations
-                  <-- "something changed" -- /api/live
+SignIn, AccountSettings, MapSettings ----> /api/auth, /account --> users, maps
+TravelMap (state) -- useLocations --------> …/locations ----------> locations
+                  <-- "something changed" -- …/live
 MapView, SearchBox ----> Google Maps and Places
 ImportDialog ----------------------------> /api/facilmap --------> facilmap.org
-MediaStrip, InboxDialog -----------------> /api/media -----------> ffmpeg, then S3 storage
-Instagram -------------------------------> /api/instagram -------> the same queue
+MediaStrip, InboxDialog -----------------> …/media ---------------> ffmpeg, then S3 storage
+Instagram -------------------------------> /api/instagram -------> the first map
 ```
+
+`…` is `/api/maps/<address of the map>`.
 
 | Package | Used for |
 |---|---|
@@ -37,6 +41,8 @@ Instagram -------------------------------> /api/instagram -------> the same queu
 | `@vis.gl/react-google-maps` | loading Google Maps in React |
 | `lucide-react` | icons |
 | `aws4fetch` | signing requests to the S3 storage |
+| `@simplewebauthn/server`, `/browser` | passkeys |
+| `nodemailer` | sending codes by email |
 
 `ffmpeg` converts photos and videos, and `yt-dlp` downloads reels. Both are in the Docker
 image; for `npm run dev`, install them yourself (`brew install ffmpeg yt-dlp`).
@@ -63,10 +69,13 @@ The font, Figtree, is downloaded while building, so a build needs internet.
   that stays when the reel goes offline.
 - **Live:** changes appear on every open device.
 - **Phone:** the list and panels become sheets. The site can go on the home screen.
+- **Accounts:** sign in with a passkey or a code by email. Everyone has their own maps, public
+  or private, each with an address that can be changed. One of them is your main map, at `/`.
+- **Initials** of who added a place are on its pin, card and panel.
+- **Settings** hold all the rest: sharing, members, importing, and deleting many places of a
+  visitor at once.
 - **Unknown addresses**, such as `/840439`, open the main page. Unknown `/api` and
   `/_next` addresses still answer 404.
-
-There is no login. See [Known limits](#10-known-limits).
 
 ## 3. Settings
 
@@ -79,6 +88,9 @@ All settings are in `.env`, which is never committed. `.env.example` lists them.
 | `DATABASE_URL` | where Postgres is, for `npm run dev` | must be set (Docker sets its own) |
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | storage for photos and videos, see [STORAGE.md](STORAGE.md) | no photos and no reels |
 | `INSTAGRAM_APP_SECRET`, `INSTAGRAM_VERIFY_TOKEN` | proof that a message comes from Meta, see [INSTAGRAM.md](INSTAGRAM.md) | nothing is accepted from Instagram |
+| `APP_URL` | where the app is reached, for passkeys, links and safe cookies | `http://localhost:3000` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` | mail server for sign-in codes | no codes; `npm run dev` prints them in its own window |
+| `FIRST_MAP_ADDRESS`, `FIRST_MAP_OWNER` | address and owner of the map from before accounts, see [ACCOUNTS.md](ACCOUNTS.md) | a made up address, shown in the log; no owner |
 | `WORK_DIR` | folder for files that are being converted | the system's temporary folder (Docker: `/data`) |
 | `POSTGRES_PASSWORD` | database password for Docker | `travel` |
 | `APP_PORT`, `DB_PORT` | ports on this computer, for Docker | `3000`, `5433` |
@@ -92,13 +104,22 @@ The app reads them when it starts, so a change needs a restart, not a rebuild.
 
 ```
 app/
-  page.js, layout.js     the page; font, title and theme colour
+  page.js, layout.js     your main map or signing in; font, title and theme colour
+  [slug]/                a map by its address, and its settings
+  settings/, signin/     your account; signing in
   [...path]/page.js      sends unknown addresses to the main page
   globals.css            all styling, with colours and motion at the top
   manifest.js            makes it installable on a phone
   api/                   see section 6
 instrumentation.js       runs at start: carries on with unfinished conversions
 components/
+  MapPage.js             opens a map for whoever asks
+  SignIn.js              signing in, and making an account
+  AccountSettings.js     your maps, name and passkeys
+  MapSettings.js         sharing, name, address and members of a map
+  Contributors.js        who added what, and deleting many at once
+  Initials.js            the round icon of who added something
+  TaskMessage.js         how something from useTask ended
   TravelMap.js           holds the state and connects everything below
   SearchBox.js           search and quick add
   CategoryFilter.js      the row of category buttons
@@ -121,6 +142,15 @@ components/
   CategoryIcon.js        the icon of each category
 lib/
   schema.js, db.js       tables; connection, queries and transactions
+  api.js                 what all API routes share: who asks, and whether they may
+  session.js             cookies of signed in people and visitors
+  signIn.js, passkeys.js codes by email; passkeys
+  email.js, appUrl.js    sending email; the address of the app
+  people.js              names and initials
+  maps.js, address.js    maps, members and rights; which addresses are allowed
+  firstMap.js            the map from before there were accounts
+  mapPlaces.js           everything one can do with the places on a map
+  secrets.js, refused.js random texts and hashes; errors for the person who asked
   locations.js           fields of a place, checks, and SQL for saving
   media.js               photos and videos: adding, linking, and the queue
   convert.js             makes them small and web friendly, with ffmpeg; downloads reels with yt-dlp
@@ -128,6 +158,9 @@ lib/
   instagram.js           checks and reads messages from Instagram
   ids.js                 reads the id in an address
   live.js                tells open browsers that something changed
+  callApi.js, mapApi.js  asking our server something; the address of the current map there
+  useTask.js             a button that is busy, done or failed
+  usePasskey.js          passkeys in the browser
   useLocations.js        all places in the browser, kept up to date
   useAutosave.js         saves edits by themselves, in order
   usePresence.js         keeps things on screen while they animate out
@@ -145,12 +178,13 @@ deploy/                  Compose file and settings for a server, see DEPLOY.md
 ```
 
 Files in `lib/` do not know about the interface, apart from the `use…` hooks.
-`db.js`, `live.js`, `schema.js`, `media.js`, `convert.js`, `storage.js` and `instagram.js` only
-run on the server.
+Only `callApi`, `mapApi`, `address`, `locations`, `categories`, `geo`, `places`,
+`importPlaces`, `aiPrompt`, the `use…` hooks and those for the map run in the browser; the
+others only on the server.
 
 ## 5. Database
 
-Three tables, defined in `lib/schema.js`. The places are in `locations`:
+All tables are defined in `lib/schema.js`. The places are in `locations`:
 
 | Column | Type | Notes |
 |---|---|---|
@@ -162,6 +196,8 @@ Three tables, defined in `lib/schema.js`. The places are in `locations`:
 | `address` | text, `''` | at most 500 |
 | `source_url` | text, `''` | empty, or starts with `http://` or `https://`; at most 2,000 |
 | `google_place_id` | text, `''` | used to recognise places already saved |
+| `map_id` | integer | the map it is on |
+| `added_by_user`, `added_by_visitor` | integer | who added it. Both empty: from before there were accounts |
 | `created_at`, `updated_at` | timestamptz | set by the database |
 
 Empty text is `''`, never `NULL`. The limits are checked in `cleanLocation()`, not by
@@ -181,38 +217,61 @@ the database. Longer text is cut off, and an unknown category becomes `other`.
 | `origin` | what still has to be converted: a link, or a file in the work folder |
 | `source_id` | Instagram's ID, unique, so that the same reel is saved once |
 | `attempts`, `retry_at` | for trying again after a problem |
+| `map_id` | the map it is on |
 
 `location_media` links them: `location_id`, `media_id` and `created_at`, which sets the order.
 Deleting a place or a video deletes its links.
+
+For accounts and maps:
+
+| Table | Holds |
+|---|---|
+| `users` | `email`, `name`, `initials`, and `main_map_id`, the map at `/` |
+| `maps` | `slug` (the address), `name`, `is_public`, `owner_id` |
+| `map_members` | `map_id` and `email`, so that one can be added before having an account |
+| `sessions` | who is signed in, for 180 days |
+| `login_codes`, `passkey_challenges` | signing in that is under way |
+| `passkeys` | the public half of each passkey |
+| `visitors` | browsers without an account that added something |
 
 The schema runs before the first query after each start, so every statement in it
 must be safe to repeat (`IF NOT EXISTS`). There is no separate migration tool.
 
 ## 6. API
 
-Everything is JSON. Errors look like `{ "error": "A sentence for the user" }`.
+Requests about a map start with `/api/maps/:address`, written as `…` here. Looking needs only
+the address; changing needs a public map or a member (*edit*), else 401 or 403. Everything is JSON. Errors look like `{ "error": "A sentence for the user" }`.
 
 | Request | Does | Answers |
 |---|---|---|
-| `GET /api/locations` | all places, newest first, each with its `media` | 200, a list |
-| `POST /api/locations` | adds one place | 201, the place; 400 if it is not valid |
-| `PATCH /api/locations/:id` | changes only the fields you send | 200, the place; 400; 404 |
-| `DELETE /api/locations/:id` | deletes a place for good | 200, `{ id }`; 404 |
-| `POST /api/locations/batch` | adds `{ locations: [...] }`, all or nothing, at most 5,000 | 201, `{ added }`; 400 |
-| `GET /api/media` | reels that are not on a place | 200, a list |
-| `POST /api/media?location=ID` | uploads a file (the body is the file itself, at most 1 GB). Without a location it goes to the inbox | 201, `{ id }`; 404, 413, 503 |
-| `DELETE /api/media/:id` | deletes it everywhere | 200; 404 |
-| `POST /api/media/:id/download` | saves a copy of a `linked` reel, in the background | 202; 404, 503 |
-| `GET /api/media/:id/file`, `/thumb` | the file, or its still picture | 302 to the storage; 404 |
-| `PUT`, `DELETE /api/media/:id/locations/:id` | puts it on a place, or takes it off | 200; 404 |
+| `GET …/locations` | all places, newest first, each with its `media` and `added_by` | 200, a list |
+| `POST …/locations` | adds one place | 201, the place; 400 if it is not valid |
+| `PATCH …/locations/:id` | changes only the fields you send | 200, the place; 400; 404 |
+| `DELETE …/locations/:id` | deletes a place for good | 200, `{ id }`; 404 |
+| `DELETE …/locations` | deletes `{ ids: [...] }`, for members | 200, `{ deleted }`; 400 |
+| `POST …/locations/batch` | adds `{ locations: [...] }`, all or nothing, at most 5,000 | 201, `{ added }`; 400 |
+| `GET …/media` | reels that are not on a place | 200, a list |
+| `POST …/media?location=ID` | uploads a file (the body is the file itself, at most 1 GB). Without a location it goes to the inbox | 201, `{ id }`; 404, 413, 503 |
+| `DELETE …/media/:id` | deletes it everywhere | 200; 404 |
+| `POST …/media/:id/download` | saves a copy of a `linked` reel, in the background | 202; 404, 503 |
+| `GET …/media/:id/file`, `/thumb` | the file, or its still picture | 302 to the storage; 404 |
+| `PUT`, `DELETE …/media/:id/locations/:id` | puts it on a place, or takes it off | 200; 404 |
 | `GET`, `POST /api/instagram` | for Meta only: checks the address, and receives messages | 200; 403, 413, 503 |
-| `GET /api/live` | stays open and sends a message after every change | event stream |
+| `GET …/live` | stays open and sends a message after every change on the map | event stream |
+| `PATCH …` | changes `name`, `slug` or `is_public`, for the owner | 200; 400; 409 if the address is taken |
+| `POST`, `DELETE …/members` | adds or removes `{ email }`, for the owner | 201 or 200, the members |
+| `POST /api/maps` | makes a private map: `{ name }` | 201, `{ slug, name }` |
+| `PATCH /api/account` | `{ name, initials }`, or `{ main_map }` with an address | 200; 400; 404 |
+| `POST /api/auth/email`, `/check` | sends a code to `{ email }`; signs in with `{ email, code }` | 200; 400, 429, 502, 503 |
+| `POST /api/auth/passkey/options`, `/api/auth/passkey` | signs in with a passkey | 200; 400 |
+| `POST /api/account/passkeys/options`, `/api/account/passkeys` | adds a passkey. `DELETE …/:id` removes one | 200, 201; 400 |
+| `DELETE /api/auth/session` | signs out | 200 |
 | `GET /api/facilmap?link=…` | downloads a FacilMap map | 200, GeoJSON; 400, 404, 502 |
 
 Example:
 
 ```bash
-curl -X POST localhost:3000/api/locations -H 'Content-Type: application/json' -d '{"name":"Blue Lagoon","lat":63.88,"lng":-22.45,"category":"activity"}'
+curl -X POST localhost:3000/api/maps/mypublicmap/locations -H 'Content-Type: application/json' -d '{"name":"Blue Lagoon","lat":63.88,"lng":-22.45,"category":"activity"}'
 ```
 
 ## 7. How the main parts work
@@ -222,8 +281,12 @@ Other components get values and callbacks from it and keep only small things to
 themselves, such as the text in the search box. `form` is the place being added or
 edited; it has an `id` only when it exists already.
 
-**Live updates.** Every route that changes data calls `broadcastChange()`. Browsers
-listening to `/api/live` then load the list again. They also do so after a lost
+**Who may do what.** Every route about a map goes through `mapApi(need, work)` in `lib/api.js`,
+which finds the map, the person and their role before anything else. All SQL about places,
+photos and reels also has the `map_id` in it, so an id from another map finds nothing.
+
+**Live updates.** Everything that changes a map calls `broadcastChange(mapId)`. Browsers
+listening to that map then load the list again. They also do so after a lost
 connection, and when a phone returns to the page.
 
 **Automatic saving.** Each change goes to `changeForm()`, which passes only the changed
@@ -267,11 +330,12 @@ time, so that a small server is not overloaded:
 
 A file that cannot be read fails at once. Other problems, such as storage that cannot be
 reached, are tried 5 times. After a restart the queue goes on. The bucket is private:
-`/api/media/:id/file` sends the browser on to a link that works for an hour.
+`…/media/:id/file` sends the browser on to a link that works for an hour.
 
 **Reels.** While a reel is open (`reelId` in `TravelMap`), every way of adding a place also
 links the reel. `/api/instagram` checks Meta's signature, queues the reel and answers at
-once, as Meta wants a quick reply.
+once, as Meta wants a quick reply. There is one Instagram account, so its reels go to the
+first map.
 
 **Import.** `parseImport()` recognises GeoJSON, JSON, CSV, GPX, KML or plain lines, and
 turns each into the same kind of row. Rows without a position are looked up on Google.
@@ -298,9 +362,16 @@ Always finish with `npm test`, `npm run build`, and a look at desktop and phone 
 Tests fail when an icon is missing, or when step 1 or 2 is incomplete.
 
 **Add an API route**
-1. Create `app/api/<name>/route.js`.
-2. Check input on the server, and pass values to SQL as `$1`, never inside the text.
-3. Call `broadcastChange()` if it changes data.
+1. Create `app/api/maps/[slug]/<name>/route.js`, and wrap it in `mapApi('look')`, `'edit'`,
+   `'clean'` or `'own'`. For something about a person, use `accountApi`.
+2. Check input on the server, and pass values to SQL as `$1`, never inside the text. Throw
+   `Refused` with a status and a sentence when something is not allowed.
+3. Call `broadcastChange(mapId)` if it changes a map.
+
+**Add a page:** a new folder in `app/` must also be in `RESERVED` in `lib/address.js`, so that
+no map takes its address. A test checks that.
+
+**Connect Claude:** see [ACCOUNTS.md](ACCOUNTS.md#adding-claude-later-mcp).
 
 **Add another table:** append `CREATE TABLE IF NOT EXISTS …` to `lib/schema.js`, and give
 it its own file in `lib/`, like `locations.js`.
@@ -311,7 +382,7 @@ it its own file in `lib/`, like `locations.js`.
 ## 9. Testing
 
 `npm test` uses Node's own test runner, and needs no database or browser. It covers
-coordinates, importing, checking places, messages from Instagram, grouping pins, their movement, and flights.
+coordinates, importing, checking places, addresses and rights of maps, messages from Instagram, grouping pins, their movement, and flights.
 
 GitHub runs the tests before it builds an image, so a failing test stops a release.
 
@@ -320,8 +391,8 @@ Google. Check those by hand, with a temporary place, as the database holds real 
 
 ## 10. Known limits
 
-- **No login.** Anyone who can open the site can change or delete everything. Protect
-  it before putting it on the internet.
+- **Public maps can be changed by anyone with the link**, also places of others. Only adding is
+  remembered. A private map can still be looked at by anyone with its link.
 - **One copy of the app at a time.** Live updates are kept in memory. Several copies
   would need Postgres `LISTEN/NOTIFY`.
 - **No undo.** Edits and deletes are final. The README explains how to make a backup.

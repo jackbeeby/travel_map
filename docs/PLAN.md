@@ -4,7 +4,7 @@ What we want, what we decided, and what was asked. Read it before changing
 anything and update it afterwards. The rules are in `CLAUDE.md`. How the app works
 is in [DOCUMENTATION.md](DOCUMENTATION.md).
 
-**Status (2026-12-26):** MVP built. Google search and the map are tested with a
+**Status (2026-12-27):** MVP, photos, reels and accounts built. Google search and the map are tested with a
 real key, and our FacilMap places are imported.
 
 ## 1. Goal
@@ -29,7 +29,7 @@ add to, and pleasant to plan trips from.
 | 9 | Live: changes appear at once, on every open device | [x] |
 | 10 | Batch add, with a preview before anything is saved | [x] |
 | 11 | Easy move from FacilMap (paste the link), and AI help for messy lists | [~] our real map was imported from its GeoJSON file; pasting the link not yet tried |
-| 12 | No login | [x] |
+| 12 | ~~No login~~ Replaced by accounts, see Phase 4 | [x] |
 | 13 | Next.js, no TypeScript, few packages, front and back end in one app | [x] |
 | 14 | Postgres, run with Docker Compose | [x] |
 | 15 | Bonus: usable as an iPhone app from the same code | [~] can be added to the home screen; not tried on a real iPhone. App Store version is Phase 3 |
@@ -92,6 +92,24 @@ What Meta's documentation says (read 2026-12-26):
 - Wrap this same site with Capacitor and publish it
 - "Share to Travel Map" from Instagram or TikTok, which only a real app can offer
 
+**Phase 4, accounts and maps of your own** (asked 2026-12-27; `[x]` is built and tested)
+
+| # | Requirement | Status |
+|---|---|---|
+| 19 | Sign in with a passkey (Apple's Face ID and Touch ID first in mind) or a code by email. Anyone can create an account | [~] passkeys tested with a simulated device, email with a test server; not yet on a real iPhone or our mail server |
+| 20 | Everyone has their own maps, private or public | [x] |
+| 21 | Public: anyone with the address sees and edits everything. Private: anyone with the address can look; only the owner and members change it | [x] |
+| 22 | Every map has an address, such as `/mypublicmap`, that its owner can change if the new one is free | [x] |
+| 23 | Signed in, your main map is at `/`. Any map you can open, also someone else's, can be your main map | [x] |
+| 24 | Our map stays public at its own address and belongs to the owner's account. Its places do not change | [x] |
+| 25 | A place shows the initials of who added it | [x] |
+| 26 | Visitors without an account are told apart by a cookie, and a map's settings can delete what they added, many at a time | [x] |
+| 27 | All of this is on settings pages, not on the map | [x] |
+| 28 | Prepared for Claude (MCP): adding and changing places is in `lib/mapPlaces.js`, apart from web requests | [x] |
+| 29 | Sight is now Photography, with a camera icon | [x] |
+
+Later, when asked: the Claude connection itself, a list of the maps we share.
+
 ## 4. Decisions
 
 | Date | Decision | Why |
@@ -113,17 +131,23 @@ What Meta's documentation says (read 2026-12-26):
 | 2026-12-26 | Instagram pushes reels to us, straight to `/api/instagram` on the app's own address | Arrives at once. The app is live, so no tunnel is needed. Meta's signature is checked on every message. |
 | 2026-12-27 | Reels play in Instagram's player; a copy is only made when someone presses *Download*, with `yt-dlp` in the Docker image (about 190 MB) | Instagram sends no video. `yt-dlp` is kept up to date by others, and needs no login. Instagram's terms do not allow it and it can break, so nothing else depends on it. |
 | 2026-12-26 | A reel that no place uses goes back to the inbox; a photo that no place uses is deleted | Reels are kept in case they go offline. Photos would only pile up. |
+| 2026-12-27 | Accounts without passwords: passkeys (`@simplewebauthn`) and codes through our own mail server (`nodemailer`) | Nothing to remember or to steal. Asked for by the owner, both packages approved. |
+| 2026-12-27 | Knowing the address of a map is enough to look at it, also when it is private | Chosen by the owner. New maps get an address that cannot be guessed. |
+| 2026-12-27 | Address and owner of the first map are settings, not code | This repository is public, and anyone with the address can change that map. |
+| 2026-12-27 | Members are kept by email address | They can be added before they have an account. |
+| 2026-12-27 | Visitors are told apart by a random cookie, shown as *Guest 12* | No personal data is needed. It can be avoided by clearing cookies. |
 | 2026-12-26 | FacilMap routes (lines) are not imported | The MVP has places only. The import says how many were skipped. |
 
 Packages: `next`, `react`, `react-dom`, `pg` (database), `aws4fetch` (S3 storage),
+`@simplewebauthn/server` and `/browser` (passkeys), `nodemailer` (email),
 `@vis.gl/react-google-maps` (Google's React map components), `lucide-react` (icons). The font, Figtree, is
 downloaded once when the app is built (so building needs internet), and served by us.
 
 ## 5. Risks
 
-- **No login means anyone who can open the site can edit or delete everything.**
-  Fine at home. Before putting it on the internet, protect it with a private
-  network such as Tailscale, or a password in front of it.
+- **Anyone with the link of a public map can change or delete everything on it**, and there is
+  no undo. Make backups. Remembering changes and deletes, or a bin, would be the next step.
+- **Anyone can make an account and upload to our storage.** Watch its size.
 - **Google can charge.** Set a budget alert and restrict the key.
 - **Google's terms limit how long some Places details may be stored** (place IDs
   are exempt). Review them before making this a public product.
@@ -138,7 +162,7 @@ works, and how to extend it.
 1. Where will it run: a computer at home, or a server on the internet?
 2. Should the FacilMap routes come across too?
 3. Are the 14 categories right? (food, cafe, bar, hike, nature, beach, viewpoint,
-   sight, museum, activity, shopping, stay, transport, other)
+   photography, museum, activity, shopping, stay, transport, other)
 
 ## 8. Request log
 
@@ -167,3 +191,6 @@ works, and how to extend it.
 | 2026-12-26 | Remove the Cloudflare tunnel, as the project is live | Done. Instagram uses the app's own address. Still to decide: how the live app is protected, as it has no login |
 | 2026-12-27 | Reels arrive from Instagram, but fail with "This file could not be read as a photo or video" | Found: Instagram sends a link to the web page of the reel, not the video. Solved by the next request. Also fixed: long reel IDs lost their last digits, so a different reel could be skipped |
 | 2026-12-27 | Show reels in Instagram's player, and still be able to download them inside the site | Done, see Step C. Reels that failed before turn into playable ones by themselves |
+| 2026-12-27 | Accounts (passkey and email), private and public maps with own addresses, a main map at `/`, initials of who added a place, tracking and mass deleting of visitors' places, all in settings; prepare for Claude; Sight becomes Photography | Built, see Phase 4 and `docs/ACCOUNTS.md`. Tested on a copy of our 171 places, which stayed the same. The Claude connection itself is not built, as chosen |
+| 2026-12-27 | R2 keys were in `deploy/.env.example` on GitHub (commit `91dcca5`) | Removed from the file. They stay in the history, so the owner has to delete that key in Cloudflare |
+| 2026-12-27 | Signing in with a passkey locally says "That was cancelled, or took too long" | Explained, no code changed. The local database has no accounts or passkeys yet. The first sign-in is with a code by email, which is printed in the terminal of `npm run dev` when no mail server is set |

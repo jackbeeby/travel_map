@@ -3,10 +3,11 @@ import { Check, Clapperboard, ExternalLink, Navigation, Pencil, Trash2, X } from
 import { getCategory } from '../lib/categories.js'
 import CategoryIcon from './CategoryIcon.js'
 import HoldButton from './HoldButton.js'
+import Initials from './Initials.js'
 import MediaStrip from './MediaStrip.js'
 
 // `reel` is the one whose places are being added, if any.
-export default function LocationDetails({ location, reel, onAddReel, onOpenMedia, onUpload, onEdit, onDelete, onClose }) {
+export default function LocationDetails({ location, canEdit, reel, onAddReel, onOpenMedia, onUpload, onEdit, onDelete, onClose }) {
   const [error, setError] = useState('')
   const { label, color } = getCategory(location.category)
 
@@ -40,7 +41,7 @@ export default function LocationDetails({ location, reel, onAddReel, onOpenMedia
         {location.address && <p className="muted">{location.address}</p>}
         {location.notes
           ? <p className="notes">{location.notes}</p>
-          : <button className="link-button" onClick={onEdit}>Add notes</button>}
+          : canEdit && <button className="link-button" onClick={onEdit}>Add notes</button>}
         <div className="links">
           {location.source_url && (
             <a href={location.source_url} target="_blank" rel="noreferrer">
@@ -51,9 +52,12 @@ export default function LocationDetails({ location, reel, onAddReel, onOpenMedia
             <Navigation size={16} aria-hidden="true" /> Open in Google Maps
           </a>
         </div>
+        {location.added_by && (
+          <p className="added-by muted"><Initials person={location.added_by} /> Added by {location.added_by.name}</p>
+        )}
       </div>
 
-      <div className="panel-footer">
+      {canEdit && <div className="panel-footer">
         {error && <p className="error" role="alert">{error}</p>}
         <HoldButton
           label="Hold to delete"
@@ -62,7 +66,7 @@ export default function LocationDetails({ location, reel, onAddReel, onOpenMedia
           onHeld={() => attempt(onDelete)}
         />
         <button className="button primary" onClick={onEdit}><Pencil size={16} aria-hidden="true" /> Edit</button>
-      </div>
+      </div>}
     </section>
   )
 }

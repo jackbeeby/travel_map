@@ -9,6 +9,7 @@ import CategoryIcon from './CategoryIcon.js'
 
 // Finds saved places, coordinates, and anything Google knows. Picking a result
 // goes there. The + saves it straight away, then opens it for editing.
+// Without `onQuickAdd` nothing can be added, only found.
 export default function SearchBox({ locations, view, onGoTo, onPick, onPickSaved, onQuickAdd }) {
   const placesLibrary = useMapsLibrary('places')
   const [text, setText] = useState('')
@@ -102,7 +103,7 @@ export default function SearchBox({ locations, view, onGoTo, onPick, onPickSaved
         color: area ? undefined : getCategory(category).color,
         saved: locations.some((l) => l.google_place_id === prediction.placeId),
         pick: () => pickPrediction(prediction, area),
-        add: () => quickAdd(prediction, area),
+        add: onQuickAdd && (() => quickAdd(prediction, area)),
       }
     })
     return [...saved, ...fromGoogle]

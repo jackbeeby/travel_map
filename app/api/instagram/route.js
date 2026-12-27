@@ -1,5 +1,4 @@
 import { describeMessage, isFromInstagram, parseMessage, readReels } from '../../../lib/instagram.js'
-import { broadcastChange } from '../../../lib/live.js'
 import { addReel, convertWaiting } from '../../../lib/media.js'
 import { hasStorage } from '../../../lib/storage.js'
 
@@ -37,10 +36,7 @@ export async function POST(request) {
   const reels = readReels(message)
   console.log(`Instagram: ${describeMessage(message)}, ${reels.length} to save`)
   for (const reel of reels) await addReel(reel)
-  if (reels.length > 0) {
-    broadcastChange()
-    convertWaiting()
-  }
+  if (reels.length > 0) convertWaiting()
   return new Response('OK')
 }
 
