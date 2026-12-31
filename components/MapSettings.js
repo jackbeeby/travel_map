@@ -18,7 +18,7 @@ export default function MapSettings({ map, role, canEdit, isSignedIn, isMain, me
           <a className="icon-button" href={isMain ? '/' : `/${map.slug}`} aria-label="Back to the map"><ArrowLeft size={20} /></a>
           <h1>{map.name}</h1>
         </div>
-        <You map={map} isSignedIn={isSignedIn} isMain={isMain} />
+        <You map={map} role={role} isSignedIn={isSignedIn} isMain={isMain} />
         <Share map={map} site={site} />
         {role === 'owner' && <Details map={map} site={site} />}
         {role === 'owner' && <Members map={map} members={members} />}
@@ -35,30 +35,30 @@ export default function MapSettings({ map, role, canEdit, isSignedIn, isMain, me
   )
 }
 
-function You({ map, isSignedIn, isMain }) {
+function You({ map, role, isSignedIn, isMain }) {
   const router = useRouter()
   const task = useTask()
   if (!isSignedIn) {
     return (
       <section className="section">
         <h2>Your account</h2>
-        <p className="muted">Sign in to have maps of your own, or to make this one your main map.</p>
+        <p className="muted">Sign in to have a map of your own, or to join this one as a member.</p>
         <a className="button primary" href={`/signin?next=/${map.slug}/settings`}>Sign in or create an account</a>
       </section>
     )
   }
-  const makeMain = () => task.run(async () => {
+  const use = () => task.run(async () => {
     await callApi('/api/account', 'PATCH', { main_map: map.slug })
     router.refresh()
   })
   return (
     <section className="section">
       <h2>For you</h2>
-      {isMain
-        ? <p className="done">This is your main map. It opens when you sign in.</p>
-        : <button className="button" disabled={task.busy} onClick={makeMain}>Make this my main map</button>}
+      {role === 'visitor' && <p className="muted">You are looking as a visitor. Members can also plan trips and give hearts: ask the owner to add you.</p>}
+      {role !== 'visitor' && isMain && <p className="done">This is your map. It opens when you sign in.</p>}
+      {role !== 'visitor' && !isMain && <button className="button" disabled={task.busy} onClick={use}>Use this as my map</button>}
       <TaskMessage task={task} />
-      <a className="button" href="/settings">Your account and maps</a>
+      <a className="button" href="/settings">Your account</a>
     </section>
   )
 }
@@ -142,13 +142,13 @@ function Members({ map, members: atFirst }) {
     task.run(async () => {
       setMembers(await send('POST', email))
       setEmail('')
-    }, 'Added. Send them the link: they sign in with that email.')
+    }, 'Added. Tell them to sign in with that email.')
   }
 
   return (
     <section className="section">
       <h2>Members</h2>
-      <p className="muted">They can always change this map, and clean it up below. No email is sent to them.</p>
+      <p className="muted">They can change this map, plan trips and give hearts. No email is sent to them.</p>
       {members.length > 0 && (
         <ul className="rows">
           {members.map((member) => (

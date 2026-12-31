@@ -19,8 +19,8 @@ Fill these in `.env` (or Komodo's environment) and restart.
 **Make a backup first** (see [DEPLOY.md](DEPLOY.md#back-up)). At the first start all places
 move onto the first map, unchanged. Then open the site and sign in with the email of
 `FIRST_MAP_OWNER`: the map is yours. To share it with someone as a member, add their email in
-its settings, and have them sign in with it. If it is their first time, it becomes their main
-map by itself.
+its settings, and have them sign in with it. The first time they choose between joining your
+map and starting their own.
 
 Do not change `APP_URL` later without need: every passkey stops working then. Codes by email
 always work.
@@ -30,7 +30,7 @@ always work.
 | | Public map | Private map |
 |---|---|---|
 | Anyone with the link | look, add, change and delete | look |
-| Members | the same, and clean up in the settings | the same as on a public map |
+| Members | the same, plus trips and hearts, and clean up in the settings | the same as on a public map |
 | Owner | also the name, address, public or private, and members | the same |
 
 "Private" does not hide a map from someone who has, or guesses, its link. Keep the made up
@@ -38,11 +38,19 @@ address if that matters, as `/japan` is easy to guess.
 
 ## Addresses
 
-- `/` is your main map when you are signed in, and the sign-in page otherwise.
+- `/` is your map when you are signed in, and the sign-in page otherwise.
 - `/mypublicmap` is a map; `/mypublicmap/settings` its settings. Capitals make no difference.
-- `/settings` is your account: maps, name and initials, passkeys, signing out.
+- `/settings` is your account: map, name and initials, passkeys, signing out.
 
-Any map can be your main map: open it, then *Settings > Make this my main map*.
+## One map each
+
+Everyone has one map: their own, or a shared one they are a member of. You can switch in your
+settings, and nothing is deleted when you do. Extra maps from before 2026-12-31 are kept, and
+can be chosen there too.
+
+**Trips and hearts are only for the owner and members.** Someone who had your map as
+their main map without being a member still sees the map, but not the trips. Add their email
+under *Members* in the settings of the map.
 
 ## Who added what
 

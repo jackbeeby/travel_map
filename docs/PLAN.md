@@ -4,7 +4,7 @@ What we want, what we decided, and what was asked. Read it before changing
 anything and update it afterwards. The rules are in `CLAUDE.md`. How the app works
 is in [DOCUMENTATION.md](DOCUMENTATION.md).
 
-**Status (2026-12-27):** MVP, photos, reels and accounts built. Google search and the map are tested with a
+**Status (2026-12-31):** MVP, photos, reels, accounts and trips built. Google search and the map are tested with a
 real key, and our FacilMap places are imported.
 
 ## 1. Goal
@@ -84,8 +84,6 @@ What Meta's documentation says (read 2026-12-26):
   with a video. Test with real reels. Uploading by hand is the way around it.
 
 **Later, ideas**
-- Tick places as "been there"
-- Group places into trips or lists
 - Satellite view, and a "near me" button
 - Export and backup button
 
@@ -98,10 +96,10 @@ What Meta's documentation says (read 2026-12-26):
 | # | Requirement | Status |
 |---|---|---|
 | 19 | Sign in with a passkey (Apple's Face ID and Touch ID first in mind) or a code by email. Anyone can create an account | [~] passkeys tested with a simulated device, email with a test server; not yet on a real iPhone or our mail server |
-| 20 | Everyone has their own maps, private or public | [x] |
+| 20 | ~~Everyone has their own maps, private or public~~ One map each, see 30 | [x] |
 | 21 | Public: anyone with the address sees and edits everything. Private: anyone with the address can look; only the owner and members change it | [x] |
 | 22 | Every map has an address, such as `/mypublicmap`, that its owner can change if the new one is free | [x] |
-| 23 | Signed in, your main map is at `/`. Any map you can open, also someone else's, can be your main map | [x] |
+| 23 | Signed in, your map is at `/`. ~~Any map you can open can be your main map~~ Only your own, or one you are a member of, see 30 | [x] |
 | 24 | Our map stays public at its own address and belongs to the owner's account. Its places do not change | [x] |
 | 25 | An open place shows the initials of who added it, and "Added by" with the name when pointing at them. Not on the map or in the list | [x] |
 | 26 | Visitors without an account are told apart by a cookie, and a map's settings can delete what they added, many at a time | [x] |
@@ -110,6 +108,24 @@ What Meta's documentation says (read 2026-12-26):
 | 29 | Sight is now Photography, with a camera icon | [x] |
 
 Later, when asked: the Claude connection itself, a list of the maps we share.
+
+**Phase 5, trips** (asked 2026-12-31; `[x]` is built and tested)
+
+| # | Requirement | Status |
+|---|---|---|
+| 30 | One map per account: your own, or a shared one you are invited to. Replaces 20 and 23. Every map keeps its own address | [x] |
+| 31 | A trip planner: many trips per map, each a timeline of days, in a window that slides out on a computer and suits a phone | [x] |
+| 32 | On a trip: places that are on the map, and notes with a title, description, link and photos. Flights, hotels and car hire are notes or places too | [x] |
+| 33 | Drag and drop from the list, and within the timeline, also with a finger | [~] a finger was simulated; not yet on a real phone |
+| 34 | Days without dates, or with a start and end date. The count can start later, such as on arrival | [x] |
+| 35 | Time zones: removed for now at the owner's request. A trip silently gets the zone of the device it was made on, which decides when a day is over | later |
+| 36 | The app knows which places are planned (on a trip) or visited (that day has passed). It shows only through the filter, and is not set by hand | [x] |
+| 37 | Hearts: red when you like a place, grey when only someone else does. Opening the place shows who | [x] |
+| 38 | A filter box before the categories: favourites by person, added by, and fading out what is planned or visited. Not in the trip planner | [x] |
+| 39 | Planned and visited places can turn pale on the map and in the list, without disappearing | [x] |
+| 40 | Show a whole trip, or one day of it, on the map | [x] |
+| 41 | Trips, their photos and hearts are for members only, and in tables of their own. The places do not change | [x] |
+| 42 | Simple for someone new: only symbols in the top bar (drop a pin, reels, trips, settings), and *Add to trip* at the bottom of a place | [x] |
 
 ## 4. Decisions
 
@@ -137,6 +153,13 @@ Later, when asked: the Claude connection itself, a list of the maps we share.
 | 2026-12-27 | Address and owner of the first map are settings, not code | This repository is public, and anyone with the address can change that map. |
 | 2026-12-27 | Members are kept by email address | They can be added before they have an account. |
 | 2026-12-27 | Visitors are told apart by a random cookie, shown as *Guest 12* | No personal data is needed. It can be avoided by clearing cookies. |
+| 2026-12-31 | Trips, trip items and hearts have tables of their own (`lib/tripSchema.js`) | The live map holds real places. Their table is not touched. |
+| 2026-12-31 | Planned and visited are worked out in code (`lib/placeStatus.js`), and nothing is stored | A place becomes visited by itself, without a job that has to run. Setting it by hand was built first, and removed at the owner's request. |
+| 2026-12-31 | Things on a trip have a day number, not a date. The trip has the first date | Moving a trip moves everything, and a trip can be planned before it has dates. |
+| 2026-12-31 | One map per account. Extra maps made before stay, and can still be opened and chosen | Asked for by the owner. Nothing is deleted. |
+| 2026-12-31 | Dragging is our own code (`lib/useDrag.js`), no package | The browser's own drag and drop does not work with fingers, and packages for it are large. |
+| 2026-12-31 | A trip holds only places and notes. Transport is no longer a category either | Asked for by the owner: simpler. Places saved as transport are shown as Other; their data is not changed. |
+| 2026-12-31 | Photos on a note are for members only | They can be tickets or bookings, and anyone with the link can open the map. |
 | 2026-12-26 | FacilMap routes (lines) are not imported | The MVP has places only. The import says how many were skipped. |
 
 Packages: `next`, `react`, `react-dom`, `pg` (database), `aws4fetch` (S3 storage),
@@ -163,7 +186,7 @@ works, and how to extend it.
 1. Where will it run: a computer at home, or a server on the internet?
 2. Should the FacilMap routes come across too?
 3. Are the 14 categories right? (food, cafe, bar, hike, nature, beach, viewpoint,
-   photography, museum, activity, shopping, stay, transport, other)
+   photography, museum, activity, shopping, stay, other)
 
 ## 8. Request log
 
@@ -198,3 +221,10 @@ works, and how to extend it.
 | 2026-12-27 | Update the server's Compose file for accounts | Done. `deploy/docker-compose.yml` was already right; the owner got a copy with their own data folder. Checked with `docker compose config`, not on the server |
 | 2026-12-27 | Drag and drop for uploading photos | Built for the open place, its edit form and the *Reels* window. Tested in the browser with made-up drop events |
 | 2026-12-27 | Initials only on the opened place, not on pins; no "Added by" text, except when pointing at them | Done. They are at the top, next to the close button, and also gone from the cards in the list |
+| 2026-12-31 | Only symbols on the *Drop a pin* and *Reels* buttons | Done. Pointing at them shows the name |
+| 2026-12-31 | Delete in two steps again: click, then confirm in the same spot | Done everywhere. It turns into "Are you sure?" for 5 seconds. Replaces holding the button |
+| 2026-12-31 | One map per account: your own, or a shared one. Keep the custom address | Done. A new person chooses. To see the trips of a shared map one has to be a member of it |
+| 2026-12-31 | A trip planner with a timeline, dragging, flights, hotels and car hire, time zones, statuses, hearts and filters, in separate tables | Built, see Phase 5. Tested on a copy of our 171 places, which stayed the same. Not tried on a real phone |
+| 2026-12-31 | Simplify: bring back *Reels*, trips in the top bar, no transport, notes with link and photos, symbols for delete and edit with *Add to trip* beside them, no visible status but a fade filter, an *Added by* filter, time zones in the trip's settings, and + with a search of the map or a note | Done. *Reels* was hidden where no storage is set up, such as on this Mac; it now always shows. Tested on a copy of our places, on a computer and at phone width. Not tried on a real phone |
+| 2026-12-31 | Keep the category filters on the main page, but not in the trip planner | Done |
+| 2026-12-31 | Remove the time zones for now, call the fade filter *Planning status*, and hide *Show list* / *Hide list* while the trip planner is open | Done |

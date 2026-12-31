@@ -164,7 +164,7 @@ export default function SearchBox({ locations, view, onGoTo, onPick, onPickSaved
         ref={input}
         type="text"
         value={text}
-        placeholder="Search a place, address or coordinates"
+        placeholder="Search"
         aria-label="Search a place, address or coordinates"
         autoComplete="off"
         enterKeyHint="search"

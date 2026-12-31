@@ -3,9 +3,9 @@ import { ChevronLeft, ChevronRight, MapPinPlus, Trash2, X } from 'lucide-react'
 import { MapApi } from '../lib/mapApi.js'
 import Dialog from './Dialog.js'
 import DownloadButton from './DownloadButton.js'
-import HoldButton from './HoldButton.js'
+import ConfirmButton from './ConfirmButton.js'
 
-// Shows the photos and videos of a place, one at a time and large.
+// Shows the photos and videos of a place or note, one at a time and large.
 // Without `canEdit` there are no buttons to change anything.
 export default function MediaViewer({ location, itemId, canEdit, leaving, onShow, onRemove, onDownload, onUseReel, onClose }) {
   const [error, setError] = useState('')
@@ -55,12 +55,11 @@ export default function MediaViewer({ location, itemId, canEdit, leaving, onShow
 
       {canEdit && <div className="panel-footer">
         {error && <p className="error" role="alert">{error}</p>}
-        <HoldButton
+        <ConfirmButton
           key={item.id}
-          label={item.is_reel ? 'Hold to take off' : 'Hold to delete'}
-          readyLabel={item.is_reel ? 'Let go to take off' : 'Let go to delete'}
+          label={item.is_reel ? 'Take off' : 'Delete'}
           icon={<Trash2 size={16} aria-hidden="true" />}
-          onHeld={handleRemove}
+          onConfirm={handleRemove}
         />
         {item.is_reel && (
           <button className="button primary" onClick={() => onUseReel(item.id)}>

@@ -68,25 +68,10 @@ button:disabled { cursor: default; opacity: 0.5; }
 .button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .button.primary:hover:not(:disabled) { background: var(--accent-dark); }
 
-/* Fills up while it is held, and empties quickly when you let go. It keeps its
-   size, as where you let go decides whether anything happens. */
-.button.hold { position: relative; overflow: hidden; color: var(--danger); min-width: 172px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.hold-fill {
-  position: absolute;
-  inset: -1px;
-  display: inherit;
-  align-items: inherit;
-  justify-content: inherit;
-  gap: inherit;
-  background: var(--danger);
-  color: #fff;
-  clip-path: inset(0 100% 0 0);
-  transition: clip-path 250ms ease-out;
-}
-.button.hold:active:not(:disabled) { scale: 1; }
-/* Shows how long is left, so it also moves when motion is reduced. */
-:is(.holding, .ready, .busy) > .hold-fill { clip-path: inset(0); transition: clip-path var(--hold-time) linear, opacity 150ms !important; }
-.hold.outside:is(.holding, .ready) > .hold-fill { opacity: 0.35; } /* letting go here cancels */
+/* Asks "are you sure" in its own place, so it must not change size. */
+.button.confirm { color: var(--danger); }
+.button.confirm:not(.icon-only, .asking) { min-width: 158px; }
+.button.confirm.asking { border-color: var(--danger); background: var(--danger); color: #fff; }
 .button.active { background: var(--ink); border-color: var(--ink); color: #fff; }
 
 .icon-button {
@@ -133,6 +118,7 @@ textarea { resize: vertical; }
 .brand { display: flex; align-items: center; gap: 10px; color: #fff; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
 .top-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .top-actions .button { border-color: transparent; background: rgb(255 255 255 / 14%); color: #fff; }
+.top-actions .icon-only { position: relative; }
 .top-actions .button:hover:not(:disabled) { background: rgb(255 255 255 / 24%); }
 .top-actions .button.active { background: #fff; color: var(--accent-dark); }
 .top-bar > .search > input:focus-visible, .top-actions .button:focus-visible { outline-color: #fff; }
@@ -193,7 +179,15 @@ textarea { resize: vertical; }
 
 /* --- Category filter ---------------------------------------------------------- */
 
-.category-bar { display: flex; flex: none; gap: 8px; padding: 14px 24px; overflow-x: auto; scrollbar-width: none; }
+.filter-row { display: flex; flex: none; }
+.filter-box { position: relative; z-index: 15; flex: none; padding: 14px 0 14px 24px; }
+.filter-box + .category-bar { padding-left: 8px; }
+.filter-menu { position: absolute; top: 60px; left: 24px; display: grid; gap: 14px; width: 270px; padding: 18px 20px; border-radius: 24px; background: #fff; box-shadow: var(--shadow); transform-origin: 0 0; animation: drop-down 350ms var(--spring-bouncy); }
+.filter-menu fieldset { display: grid; margin: 0; padding: 0; border: 0; }
+.filter-menu legend { padding: 0 0 4px; font-weight: 600; }
+.filter-menu label { display: flex; align-items: center; gap: 10px; min-height: 38px; cursor: pointer; }
+.filter-menu input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.category-bar { display: flex; flex: 1; gap: 8px; min-width: 0; padding: 14px 24px; overflow-x: auto; scrollbar-width: none; }
 .chip {
   display: inline-flex;
   align-items: center;
@@ -261,8 +255,12 @@ textarea { resize: vertical; }
 .map-message { display: grid; align-content: center; justify-items: center; gap: 8px; height: 100%; padding: 70px 24px; text-align: center; }
 .map-message p { max-width: 44ch; color: var(--muted); }
 
-.list-toggle { position: absolute; top: 16px; left: 16px; border-color: transparent; box-shadow: var(--shadow-small); }
-.list-toggle:hover { box-shadow: var(--shadow); }
+.map-buttons { position: absolute; top: 16px; left: 16px; right: 16px; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
+.map-buttons > * { border-color: transparent; box-shadow: var(--shadow-small); pointer-events: auto; }
+.map-buttons > .button:hover { box-shadow: var(--shadow); }
+.focus-chip { padding: 0 6px 0 0; gap: 0; max-width: 100%; }
+.focus-chip button { display: grid; place-items: center; min-height: 42px; padding: 0 10px; border: 0; background: none; color: inherit; font-weight: 600; }
+.focus-chip button:first-child { display: block; overflow: hidden; padding-left: 18px; text-overflow: ellipsis; }
 
 /* On the left, where the world view has only ocean and no pins to cover. */
 .zoom-buttons { position: absolute; left: 16px; bottom: 40px; display: grid; overflow: hidden; border-radius: 22px; background: #fff; box-shadow: var(--shadow-small); }
@@ -450,6 +448,7 @@ summary { cursor: pointer; font-weight: 550; }
 .upload:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .upload:has(:disabled) { opacity: 0.6; cursor: default; }
 
+.top-actions .badge { position: absolute; top: -4px; right: -4px; }
 .badge { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #fff; color: var(--accent-dark); font-size: 12px; font-weight: 700; }
 
 .reels { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
@@ -477,6 +476,123 @@ summary { cursor: pointer; font-weight: 550; }
 .viewer-stage .previous { left: 14px; }
 .viewer-stage .next { right: 14px; }
 .caption { flex: none; max-height: 120px; overflow-y: auto; padding: 14px 22px; }
+
+/* --- Hearts, statuses and trips ------------------------------------------------- */
+
+.heart { color: #9aa6aa; }
+.heart.mine { color: #e0314b; }
+.card > .heart { flex: none; align-self: center; margin-left: auto; fill: currentColor; }
+.icon-button.heart:is(.mine, .theirs) svg { fill: currentColor; }
+.icon-button.heart svg { transition: scale 400ms var(--spring-bouncy); }
+.icon-button.heart:active svg { scale: 0.7; }
+
+.fans { display: flex; align-items: center; gap: 6px; }
+.fans > svg { color: #e0314b; fill: currentColor; }
+.card.faded { opacity: 0.4; }
+
+/* The buttons under a place: what to do with it on the left, changing it on the right. */
+.button.icon-only { width: 44px; min-width: 0; padding: 0; }
+.panel-footer .add-to-trip { margin-right: auto; }
+.trip-picker { max-height: min(280px, 40dvh); overflow-y: auto; margin: 0; padding: 8px 12px; border-top: 1px solid var(--line); }
+.trip-picker button:not(.icon-button) { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 0 12px; border: 0; border-radius: 12px; background: none; text-align: left; }
+.trip-picker button:not(.icon-button):hover { background: var(--soft); }
+.trip-picker button > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.trip-picker small { color: var(--muted); }
+.trip-picker [aria-pressed='true'] { color: var(--accent); font-weight: 600; }
+.trip-picker-title { display: flex; align-items: center; gap: 4px; min-height: 40px; padding-left: 12px; }
+.trip-picker-title:has(.icon-button) { padding-left: 0; }
+
+/* A window that slides out beside the map. */
+.planner {
+  --planner: 430px;
+  position: absolute;
+  z-index: 8;
+  inset: 0 24px 24px auto;
+  display: flex;
+  flex-direction: column;
+  width: var(--planner);
+  overflow: hidden;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: var(--shadow);
+  animation: planner-in var(--time) var(--spring);
+}
+.planner.leaving { animation: planner-out 300ms cubic-bezier(0.4, 0, 1, 1) forwards; }
+@keyframes planner-in { from { transform: translateX(110%); } }
+@keyframes planner-out { to { transform: translateX(110%); } }
+.planner-wide .map-area { right: 466px; }
+.planner-header { display: flex; align-items: center; gap: 8px; padding: 14px 12px 10px 22px; }
+.planner-header:has(> .icon-button:first-child) { padding-left: 12px; }
+.planner-header > div { flex: 1; min-width: 0; }
+.planner-header h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.planner-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 22px 22px; }
+.planner-intro { padding-bottom: 14px; }
+.trip-list { display: grid; gap: 4px; margin: 0 -10px 14px; }
+.trip-list button { display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px; border: 0; border-radius: 18px; background: none; text-align: left; }
+.trip-list button:hover { background: var(--soft); }
+
+.trip-day { position: relative; padding: 6px 0 12px 20px; border-left: 2px solid var(--line); }
+/* The last day reaches the bottom, so that there is always something to drop on. */
+.planner-scroll.timeline { display: flex; flex-direction: column; padding-bottom: 0; }
+.trip-day { flex: none; }
+.trip-day:last-child { flex: 1 0 auto; padding-bottom: 40px; }
+.trip-day::before { content: ''; position: absolute; top: 19px; left: -7px; width: 12px; height: 12px; border: 2.5px solid var(--accent); border-radius: 50%; background: #fff; }
+.trip-day.ideas { border-left-style: dashed; }
+.trip-day.over { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 9%, #fff), #fff); }
+.trip-day.over::before { background: var(--accent); }
+.trip-day > header { display: flex; align-items: center; gap: 8px; min-height: 38px; }
+.trip-day h3 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; }
+.trip-day header .muted { flex: 1; min-width: 0; font-size: 13px; line-height: 1.3; }
+.trip-day .icon-button { width: 36px; height: 36px; }
+.trip-day .icon-button.add { color: var(--accent); }
+.add-to-day { margin: 4px 0 8px; padding: 10px; border-radius: 18px; background: var(--soft); }
+.add-to-day form { display: flex; gap: 8px; }
+.add-to-day input { flex: 1; min-width: 0; }
+.add-to-day ul { margin-top: 6px; }
+.add-to-day li { border-radius: 14px; }
+.add-to-day li:hover { background: #fff; }
+.add-to-day .search-result { width: 100%; }
+.add-to-day p { padding: 10px 6px 2px; font-size: 14px; }
+
+.trip-item { display: flex; align-items: stretch; margin: 6px 0; border-radius: 16px; background: #fff; box-shadow: var(--shadow-small); }
+.trip-item.dragged { opacity: 0.35; }
+.trip-item-body { flex: 1; min-width: 0; }
+.trip-item-main { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 0 10px 10px; border: 0; background: none; text-align: left; }
+.trip-icon { display: grid; place-items: center; flex: none; align-self: flex-start; width: 40px; height: 40px; border-radius: 12px; background: color-mix(in srgb, var(--color) 13%, #fff); color: var(--color); }
+.trip-text { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.trip-text strong { font-weight: 600; }
+.trip-notes { display: -webkit-box; overflow: hidden; font-size: 13.5px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.trip-extras { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 0 10px 62px; font-size: 13.5px; }
+.trip-extras a { display: inline-flex; align-items: center; gap: 5px; min-width: 0; color: var(--accent); overflow-wrap: anywhere; }
+.trip-photo { flex: none; overflow: hidden; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: var(--soft); }
+.trip-remove { align-self: center; color: #9aa6aa; }
+/* With a mouse the whole card drags, so these can wait until you point at it. */
+@media (hover: hover) {
+  .trip-item :is(.trip-remove, .trip-grip) { opacity: 0; transition: opacity var(--quick); }
+  .trip-item:is(:hover, :focus-within) :is(.trip-remove, .trip-grip) { opacity: 1; }
+}
+.trip-grip { display: grid; place-items: center; flex: none; width: 40px; border: 0; border-radius: 0 16px 16px 0; background: none; color: #9aa6aa; cursor: grab; touch-action: none; }
+/* No height of its own, or the list would jump while you aim. */
+.drop-line { position: relative; height: 0; }
+.drop-line::after { content: ''; position: absolute; inset: -2px 0 auto; height: 4px; border-radius: 2px; background: var(--accent); }
+.drag-ghost { position: fixed; z-index: 100; top: 0; left: 0; max-width: 240px; overflow: hidden; padding: 9px 16px; border-radius: 18px; background: var(--ink); color: #fff; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; box-shadow: var(--shadow); pointer-events: none; }
+body.dragging { user-select: none; -webkit-user-select: none; }
+body.dragging * { cursor: grabbing !important; }
+
+.planner-form { display: grid; gap: 14px; }
+.planner-form label { display: grid; align-content: start; gap: 5px; min-width: 0; font-weight: 550; }
+.planner-form label > * { font-weight: 400; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.planner-form-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.planner-form-buttons .confirm { margin-right: auto; }
+.planner-form summary { padding: 6px 0; color: var(--accent); font-weight: 600; cursor: pointer; }
+.planner-form details > .planner-form { padding-top: 10px; }
+.photo-open { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; }
+span.media-tile { position: relative; }
+.photo-remove { position: absolute; top: 5px; right: 5px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: rgb(23 38 43 / 75%); color: #fff; }
+
+/* With enough room, a place opens beside the planner instead of on top of it. */
+@media (min-width: 1500px) { .planner-open .panel-place { right: 482px; } }
 
 /* --- Messages ----------------------------------------------------------------- */
 
@@ -511,6 +627,9 @@ a:is(.button, .icon-button) { color: inherit; text-decoration: none; }
 .section a:not(.button, .icon-button) { color: var(--accent); font-weight: 550; }
 .initials { display: grid; place-items: center; flex: none; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 13px; background: var(--color); color: #fff; font-size: 11px; font-weight: 700; }
 .panel-header > .initials { margin-left: auto; }
+.panel-header > .initials + .heart { margin-left: -6px; }
+.panel-header > .category-label + .heart { margin-left: auto; }
+.panel-header > .heart + .icon-button { margin-left: -10px; }
 
 .page { height: 100dvh; overflow-y: auto; background: var(--soft); }
 .page-content { display: grid; gap: 18px; width: min(620px, 100%); margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom)); }
@@ -555,11 +674,12 @@ a:is(.button, .icon-button) { color: inherit; text-decoration: none; }
   .brand { display: none; }
   .search > input:not([type='file']) { min-height: 48px; padding-left: 18px; }
   .top-actions .button { position: relative; width: 44px; padding: 0; }
-  .badge { position: absolute; top: -4px; right: -4px; }
   .top-actions .button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   /* The results may use the whole width, also below the buttons. */
   .search-results { right: -156px; }
   .category-bar { padding: 10px 14px; }
+  .filter-box { padding: 10px 0 10px 14px; }
+  .filter-menu { top: 54px; left: 14px; }
 
   /* The list is a sheet that slides up over the map. */
   .split { --list: 46%; }
@@ -569,7 +689,7 @@ a:is(.button, .icon-button) { color: inherit; text-decoration: none; }
   .map-area { inset: 0 0 calc(var(--list) - 24px); border-radius: 0; }
   .map-wide .map-area { left: 0; bottom: 0; }
   .zoom-buttons { display: none; } /* fingers do this */
-  .list-toggle { top: 12px; left: 12px; }
+  .map-buttons { top: 12px; left: 12px; right: 12px; }
 
   .panel-place { top: auto; right: 0; bottom: 0; left: 0; width: auto; max-height: 66%; animation-name: sheet-in; }
   .panel-place.leaving { animation-name: sheet-out; }
@@ -577,6 +697,13 @@ a:is(.button, .icon-button) { color: inherit; text-decoration: none; }
   @keyframes sheet-out { to { transform: translateY(100%); } }
   .panel { border-radius: 24px 24px 0 0; }
   .panel-footer { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+
+  /* The planner is a sheet over nearly everything. */
+  .planner { position: fixed; z-index: 25; inset: calc(12px + env(safe-area-inset-top)) 0 0; width: auto; border-radius: 24px 24px 0 0; animation-name: sheet-in; }
+  .planner.leaving { animation-name: sheet-out; }
+  .planner-wide .map-area { right: 0; }
+  .planner-scroll { padding: 4px 16px 20px; }
+  .trip-grip { width: 46px; }
 
   .reel-player > * { max-height: 32dvh; }
 

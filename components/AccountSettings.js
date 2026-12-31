@@ -6,9 +6,10 @@ import { ArrowLeft, Fingerprint, LogOut, Plus, Settings, Trash2 } from 'lucide-r
 import { callApi } from '../lib/callApi.js'
 import { addPasskey, useHasPasskeys } from '../lib/usePasskey.js'
 import { useTask } from '../lib/useTask.js'
+import NewMap from './NewMap.js'
 import TaskMessage from './TaskMessage.js'
 
-// Everything about you: how you appear, your maps, and how you sign in.
+// Everything about you: how you appear, your map, and how you sign in.
 export default function AccountSettings({ user, maps, passkeys }) {
   return (
     <main className="page">
@@ -17,7 +18,7 @@ export default function AccountSettings({ user, maps, passkeys }) {
           <a className="icon-button" href="/" aria-label="Back to the map"><ArrowLeft size={20} /></a>
           <h1>Your account</h1>
         </div>
-        <Maps maps={maps} />
+        <YourMap maps={maps} />
         <Profile user={user} />
         <Passkeys passkeys={passkeys} />
         <SignOut email={user.email} />
@@ -26,56 +27,50 @@ export default function AccountSettings({ user, maps, passkeys }) {
   )
 }
 
-function Maps({ maps }) {
+// Everyone uses one map: their own, or one that is shared with them.
+function YourMap({ maps }) {
   const router = useRouter()
-  const [name, setName] = useState('')
-  const choosing = useTask()
-  const adding = useTask()
+  const task = useTask()
+  const current = maps.find((map) => map.is_main)
+  const others = maps.filter((map) => !map.is_main)
+  const describe = (map) => (map.is_mine ? 'Your own map' : `Shared by ${map.owner_name || 'someone else'}`)
 
-  const choose = (map) => choosing.run(async () => {
+  const choose = (map) => task.run(async () => {
     await callApi('/api/account', 'PATCH', { main_map: map.slug })
     router.refresh()
-  }, `${map.name} is now your main map.`)
-
-  const add = (event) => {
-    event.preventDefault()
-    adding.run(async () => {
-      await callApi('/api/maps', 'POST', { name })
-      setName('')
-      router.refresh()
-    }, 'Your new map is ready.')
-  }
+  }, `You now use ${map.name}.`)
 
   return (
     <section className="section">
-      <h2>Your maps</h2>
-      <p className="muted">
-        Your main map opens when you sign in. To use another public map, open it and choose
-        "Make this my main map" in its settings.
-      </p>
+      <h2>Your map</h2>
       <ul className="rows">
-        {maps.map((map) => (
-          <li key={map.slug}>
-            <span>
-              <a href={`/${map.slug}`}>{map.name}</a>
-              <br />
-              <small className="muted">{map.is_public ? 'Public' : 'Private'}{map.is_mine ? '' : ', shared with you'}</small>
-            </span>
-            {map.is_main
-              ? <span className="done">Main map</span>
-              : <button className="button" disabled={choosing.busy} onClick={() => choose(map)}>Make main</button>}
-            <a className="icon-button" href={`/${map.slug}/settings`} aria-label={`Settings of ${map.name}`}><Settings size={18} /></a>
+        {current && (
+          <li>
+            <span><a href="/">{current.name}</a><br /><small className="muted">{describe(current)}</small></span>
+            <a className="icon-button" href={`/${current.slug}/settings`} aria-label={`Settings of ${current.name}`}><Settings size={18} /></a>
           </li>
-        ))}
+        )}
       </ul>
-      <TaskMessage task={choosing} />
-      <form onSubmit={add}>
-        <div className="input-row">
-          <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Name of a new map" aria-label="Name of a new map" required maxLength={60} />
-          <button className="button" disabled={adding.busy}><Plus size={16} aria-hidden="true" /> Create</button>
-        </div>
-      </form>
-      <TaskMessage task={adding} />
+      {others.length > 0 && (
+        <>
+          <p className="muted">You can also use one of these instead. Nothing is lost when you switch.</p>
+          <ul className="rows">
+            {others.map((map) => (
+              <li key={map.slug}>
+                <span>{map.name}<br /><small className="muted">{describe(map)}</small></span>
+                <button className="button" disabled={task.busy} onClick={() => choose(map)}>Switch</button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <TaskMessage task={task} />
+      {!maps.some((map) => map.is_mine) && (
+        <details>
+          <summary>Start a map of your own</summary>
+          <NewMap />
+        </details>
+      )}
     </section>
   )
 }

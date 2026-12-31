@@ -3,7 +3,7 @@ import { Trash2, X } from 'lucide-react'
 import { getCategory } from '../lib/categories.js'
 import CategoryIcon from './CategoryIcon.js'
 import DownloadButton from './DownloadButton.js'
-import HoldButton from './HoldButton.js'
+import ConfirmButton from './ConfirmButton.js'
 import { MediaPlayer } from './MediaViewer.js'
 
 // Stays open while you add the places of one reel: every place that is added in the
@@ -49,11 +49,10 @@ export default function ReelPanel({ reel, places, onOpenPlace, onDownload, onDel
 
       <div className="panel-footer">
         {error && <p className="error" role="alert">{error}</p>}
-        <HoldButton
-          label="Hold to delete"
-          readyLabel="Let go to delete"
+        <ConfirmButton
+          label="Delete"
           icon={<Trash2 size={16} aria-hidden="true" />}
-          onHeld={handleDelete}
+          onConfirm={handleDelete}
         />
         <button className="button primary" onClick={onClose}>Done</button>
       </div>

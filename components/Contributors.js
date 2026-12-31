@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { callApi } from '../lib/callApi.js'
 import { useTask } from '../lib/useTask.js'
-import HoldButton from './HoldButton.js'
+import ConfirmButton from './ConfirmButton.js'
 import Initials from './Initials.js'
 import TaskMessage from './TaskMessage.js'
 
@@ -79,7 +79,7 @@ export default function Contributors({ base }) {
       {chosen.size > 0 && (
         <>
           <p>{chosen.size === 1 ? '1 place' : `${chosen.size} places`} chosen, with their photos. This cannot be undone.</p>
-          <HoldButton label="Hold to delete" readyLabel="Let go to delete" icon={<Trash2 size={16} aria-hidden="true" />} onHeld={deleteChosen} />
+          <ConfirmButton label="Delete" icon={<Trash2 size={16} aria-hidden="true" />} onConfirm={deleteChosen} />
         </>
       )}
       <TaskMessage task={loading} />

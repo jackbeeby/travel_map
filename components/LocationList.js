@@ -1,8 +1,10 @@
+import { Heart } from 'lucide-react'
 import { getCategory } from '../lib/categories.js'
 import CategoryIcon from './CategoryIcon.js'
 import MediaThumb from './MediaThumb.js'
 
-export default function LocationList({ locations, total, status, selectedId, onHover, onSelect, onRetry, onImport }) {
+// With `onDragStart`, places can be dragged to a trip with the mouse.
+export default function LocationList({ locations, total, status, selectedId, onHover, onSelect, onRetry, onImport, onDragStart }) {
   return (
     <aside className="list" aria-label="Places in view">
       <h1>{getHeading(status, locations.length)}</h1>
@@ -45,9 +47,10 @@ export default function LocationList({ locations, total, status, selectedId, onH
           return (
             <li key={location.id}>
               <button
-                className={location.id === selectedId ? 'card selected' : 'card'}
+                className={`card ${location.id === selectedId ? 'selected' : ''} ${location.faded ? 'faded' : ''}`}
                 style={{ '--color': color }}
                 onClick={() => onSelect(location)}
+                onPointerDown={(event) => event.pointerType === 'mouse' && onDragStart?.(event, location)}
                 onMouseEnter={() => onHover(location.id)}
                 onMouseLeave={() => onHover(null)}
                 onFocus={() => onHover(location.id)}
@@ -62,6 +65,7 @@ export default function LocationList({ locations, total, status, selectedId, onH
                   <span className="muted">{[label, location.address].filter(Boolean).join(' · ')}</span>
                   {location.notes && <span className="card-notes">{location.notes}</span>}
                 </span>
+                {location.heart && <Heart className={`heart ${location.heart}`} size={18} aria-label={location.heart === 'mine' ? 'Your favourite' : 'Favourite of someone else'} />}
               </button>
             </li>
           )

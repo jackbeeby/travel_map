@@ -105,8 +105,8 @@ function GoogleMap({
   // Go wherever the search or the list asks.
   useEffect(() => {
     if (!map || !target) return
-    const { viewport, lat, lng, zoom } = target
-    flyTo(map, viewport ? getView(map, viewport, 0) : { center: { lat, lng }, zoom })
+    const { viewport, padding = 0, lat, lng, zoom } = target
+    flyTo(map, viewport ? getView(map, viewport, padding) : { center: { lat, lng }, zoom })
   }, [map, target])
 
   // Which pin is under the mouse, and where was the last tap?
@@ -268,7 +268,7 @@ function getView(map, bounds, padding) {
   return getCameraFor(bounds, { width, height }, padding)
 }
 
-function getBoundsOf(locations) {
+export function getBoundsOf(locations) {
   // Not google.maps.LatLngBounds: it may go across the date line, which is the map's edge.
   const lats = locations.map((location) => location.lat)
   const lngs = locations.map((location) => location.lng)

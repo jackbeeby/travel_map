@@ -19,7 +19,7 @@ export default function UploadButton({ className, accept, icon, label, onUpload,
         await onUpload(file)
       }
       if (accepted.length < files.length) {
-        onError(`Only ${accept.includes('image') ? 'photos and videos' : 'videos'} can be added here.`)
+        onError(`Only ${[accept.includes('image') && 'photos', accept.includes('video') && 'videos'].filter(Boolean).join(' and ')} can be added here.`)
       }
     } catch (problem) {
       onError(problem.message)
@@ -35,7 +35,7 @@ export default function UploadButton({ className, accept, icon, label, onUpload,
 
   // No list of dependencies, so that a drop always goes to the place that is open now.
   useEffect(() => {
-    const area = button.current.closest('.panel, .dialog')
+    const area = button.current.closest('.panel, .dialog, .planner')
 
     function handleDrag(event) {
       if (!event.dataTransfer.types.includes('Files')) return

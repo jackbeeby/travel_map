@@ -17,8 +17,8 @@ How the app works, and how to change it safely. To install and run it, see the
 
 ## 1. Overview
 
-One Next.js app holds both the pages and the API. People have accounts, and maps with
-places, stored in Postgres. Who can do what is in [ACCOUNTS.md](ACCOUNTS.md).
+One Next.js app holds both the pages and the API. People have accounts, and a map with
+places and trips, stored in Postgres. Who can do what is in [ACCOUNTS.md](ACCOUNTS.md).
 The map, search and place details come from Google.
 
 ```
@@ -26,6 +26,7 @@ browser                                     server                  database
 SignIn, AccountSettings, MapSettings ----> /api/auth, /account --> users, maps
 TravelMap (state) -- useLocations --------> …/locations ----------> locations
                   <-- "something changed" -- …/live
+TripPlanner, FilterBox -- usePlanActions -> …/plan, …/trips -----> trips, trip_items, trip_item_media, favourites
 MapView, SearchBox ----> Google Maps and Places
 ImportDialog ----------------------------> /api/facilmap --------> facilmap.org
 MediaStrip, InboxDialog -----------------> …/media ---------------> ffmpeg, then S3 storage
@@ -60,8 +61,8 @@ The font, Figtree, is downloaded while building, so a build needs internet.
   result at once and opens it for editing.
 - **Add:** search, click one of Google's places, right-click the map, or *Drop a pin*.
 - **Edit:** saves by itself. Dragging the pin moves the place.
-- **Delete:** hold the button for 3 seconds, then let go on it.
-- **Filter** by category. **Import** from FacilMap, files or a pasted list.
+- **Delete:** click, then click again on "Are you sure?" in the same spot.
+- **Filter** by category. Members also have *Filters*: favourites by person, who added it, and fading out what is planned or visited. **Import** from FacilMap, files or a pasted list.
 - **Photos and videos** on every place. Choose them, or drop them on the open place. The first one is also on its card in the list.
 - **Reels:** videos sent to our Instagram account, or added by hand, wait under *Reels*. Open
   one, and every place you add gets that reel. One reel can be on many places. A reel from
@@ -69,8 +70,18 @@ The font, Figtree, is downloaded while building, so a build needs internet.
   that stays when the reel goes offline.
 - **Live:** changes appear on every open device.
 - **Phone:** the list and panels become sheets. The site can go on the home screen.
-- **Accounts:** sign in with a passkey or a code by email. Everyone has their own maps, public
-  or private, each with an address that can be changed. One of them is your main map, at `/`.
+- **Trips**, for members of a map. *Trips* opens a planner beside the map, or over it on a phone.
+  A trip is a timeline of days, with or without dates. The + of a day searches the places on the
+  map, or makes a note: a title, description, link and photos. Places can also be dragged from
+  the list, or added with *Add to trip* at the bottom of a place.
+  Drag things to another day by the card, or by its handle with a finger. *Ideas* holds what has
+  no day yet.
+- **Planned and visited:** a place is planned once it is on a trip, and visited once that day has
+  passed. You only see it with *Planning status* in the filters, which makes those places pale.
+- **Hearts:** red is yours, grey is only someone else's. Opening the place shows who.
+- **View on map** shows only the places of a trip or a day, until you press the cross.
+- **Accounts:** sign in with a passkey or a code by email. Everyone has one map, at `/`: their
+  own, or a shared one they are a member of. Each has an address that can be changed.
 - **Initials** of who added a place are at the top of its panel. Pointing at them shows the name.
 - **Settings** hold all the rest: sharing, members, importing, and deleting many places of a
   visitor at once.
@@ -104,7 +115,7 @@ The app reads them when it starts, so a change needs a restart, not a rebuild.
 
 ```
 app/
-  page.js, layout.js     your main map or signing in; font, title and theme colour
+  page.js, layout.js     your map, choosing one, or signing in; font, title and theme colour
   [slug]/                a map by its address, and its settings
   settings/, signin/     your account; signing in
   [...path]/page.js      sends unknown addresses to the main page
@@ -115,7 +126,8 @@ instrumentation.js       runs at start: carries on with unfinished conversions
 components/
   MapPage.js             opens a map for whoever asks
   SignIn.js              signing in, and making an account
-  AccountSettings.js     your maps, name and passkeys
+  ChooseMap.js, NewMap.js  the first time: join a shared map, or start your own
+  AccountSettings.js     your map, name and passkeys
   MapSettings.js         sharing, name, address and members of a map
   Contributors.js        who added what, and deleting many at once
   Initials.js            the round icon of who added something
@@ -123,13 +135,19 @@ components/
   TravelMap.js           holds the state and connects everything below
   SearchBox.js           search and quick add
   CategoryFilter.js      the row of category buttons
+  FilterBox.js           the other filters, before that row
   LocationList.js        the list beside the map
   MapView.js             the Google map: movement, clicks and the pin being edited
   MapMarkers.js          hands the places to pinLayer.js
   pinLayer.js            the canvas on the map with all pins and bubbles
   LocationDetails.js     the panel of one place
   LocationForm.js        the add and edit form
-  HoldButton.js          a button you have to hold
+  HeartButton.js, TripPicker.js  in that panel: your heart, and *Add to trip*
+  ConfirmButton.js       a button that asks "Are you sure?" first
+  TripPlanner.js         the window with trips: the list, one trip, and its forms
+  TripDay.js             one day of the timeline, with what is on it
+  AddToDay.js            under the + of a day: search the map, or make a note
+  TripForm.js, NoteForm.js  the settings of a trip; a note on it
   ImportDialog.js        import, step 1: choose a source
   ImportPreview.js       import, step 2: check before saving
   Dialog.js              the window around import, reels and large photos
@@ -142,6 +160,7 @@ components/
   CategoryIcon.js        the icon of each category
 lib/
   schema.js, db.js       tables; connection, queries and transactions
+  tripSchema.js          the tables for trips and hearts
   api.js                 what all API routes share: who asks, and whether they may
   session.js             cookies of signed in people and visitors
   signIn.js, passkeys.js codes by email; passkeys
@@ -150,6 +169,11 @@ lib/
   maps.js, address.js    maps, members and rights; which addresses are allowed
   firstMap.js            the map from before there were accounts
   mapPlaces.js           everything one can do with the places on a map
+  trips.js               everything one can do with trips, notes and hearts
+  tripRules.js           days, names, checks, and what is on a day. Also in the browser
+  placeStatus.js         works out what is planned or visited
+  timeZones.js           dates, and moments in a time zone
+  filters.js             which places the filters show
   secrets.js, refused.js random texts and hashes; errors for the person who asked
   locations.js           fields of a place, checks, and SQL for saving
   media.js               photos and videos: adding, linking, and the queue
@@ -162,6 +186,9 @@ lib/
   useTask.js             a button that is busy, done or failed
   usePasskey.js          passkeys in the browser
   useLocations.js        all places in the browser, kept up to date
+  usePlan.js             changing trips and hearts; places with their status
+  useDrag.js             dragging things to a day, with a mouse or a finger
+  formatDay.js           writes a date, such as Fri 12 Mar
   useAutosave.js         saves edits by themselves, in order
   uploads.js             which dropped files are allowed
   usePresence.js         keeps things on screen while they animate out
@@ -180,7 +207,7 @@ deploy/                  Compose file and settings for a server, see DEPLOY.md
 
 Files in `lib/` do not know about the interface, apart from the `use…` hooks.
 Only `callApi`, `mapApi`, `address`, `locations`, `categories`, `geo`, `places`,
-`importPlaces`, `aiPrompt`, the `use…` hooks and those for the map run in the browser; the
+`importPlaces`, `aiPrompt`, `tripRules`, `placeStatus`, `timeZones`, `filters`, `formatDay`, the `use…` hooks and those for the map run in the browser; the
 others only on the server.
 
 ## 5. Database
@@ -227,13 +254,25 @@ For accounts and maps:
 
 | Table | Holds |
 |---|---|
-| `users` | `email`, `name`, `initials`, and `main_map_id`, the map at `/` |
+| `users` | `email`, `name`, `initials`, and `main_map_id`, the map at `/`. Empty: still has to choose |
 | `maps` | `slug` (the address), `name`, `is_public`, `owner_id` |
 | `map_members` | `map_id` and `email`, so that one can be added before having an account |
 | `sessions` | who is signed in, for 180 days |
 | `login_codes`, `passkey_challenges` | signing in that is under way |
 | `passkeys` | the public half of each passkey |
 | `visitors` | browsers without an account that added something |
+
+For trips, in `lib/tripSchema.js`. Nothing in the other tables refers to these, so they can be
+changed or removed without touching a place:
+
+| Table | Holds |
+|---|---|
+| `trips` | `map_id`, `name`, `start_date` (or empty), `days` (how many), `day_one` (which day counts as Day 1), `time_zone` (decides when a day is over; for now that of the device), `home_zone` (not used yet) |
+| `trip_items` | `trip_id`, `kind` (`place` or `note`), `title`, `location_id`, `day` (from 0; empty is an idea), `position` on that day, `notes` (the description), `link` |
+| `trip_item_media` | which photos in `media` are on which note |
+| `favourites` | one row per heart: `location_id` and `user_id` |
+
+Deleting a place keeps what is on a trip, under its name, without the link to the map.
 
 The schema runs before the first query after each start, so every statement in it
 must be safe to repeat (`IF NOT EXISTS`). There is no separate migration tool.
@@ -258,11 +297,19 @@ the address; changing needs a public map or a member (*edit*), else 401 or 403. 
 | `GET …/media/:id/file`, `/thumb` | the file, or its still picture | 302 to the storage; 404 |
 | `PUT`, `DELETE …/media/:id/locations/:id` | puts it on a place, or takes it off | 200; 404 |
 | `GET`, `POST /api/instagram` | for Meta only: checks the address, and receives messages | 200; 403, 413, 503 |
+| `GET …/plan` | for members (as are the next ones): trips with their items, hearts and people | 200 |
+| `POST …/trips` | adds a trip: `name`, `days` or `end_date`, `start_date`, `day_one`, `time_zone`, `home_zone` | 201; 400 |
+| `PATCH`, `DELETE …/trips/:id` | changes the fields you send; deletes it with all that is on it, but no places | 200; 400; 404 |
+| `POST …/trips/:id/items` | adds something. `index` is its place on the `day` | 201; 400; 404 |
+| `PATCH`, `DELETE …/trips/:id/items/:id` | changes or moves it (`day`, `index`); takes it off | 200; 400; 404 |
+| `POST …/trips/:id/items/:id/media` | adds a photo to a note (the body is the file itself) | 201, `{ id }`; 404, 413, 503 |
+| `DELETE …/trips/:id/items/:id/media/:id` | deletes it | 200; 404 |
+| `PUT`, `DELETE …/locations/:id/favourite` | your own heart | 200; 404 |
 | `GET …/live` | stays open and sends a message after every change on the map | event stream |
 | `PATCH …` | changes `name`, `slug` or `is_public`, for the owner | 200; 400; 409 if the address is taken |
 | `POST`, `DELETE …/members` | adds or removes `{ email }`, for the owner | 201 or 200, the members |
-| `POST /api/maps` | makes a private map: `{ name }` | 201, `{ slug, name }` |
-| `PATCH /api/account` | `{ name, initials }`, or `{ main_map }` with an address | 200; 400; 404 |
+| `POST /api/maps` | makes your own private map: `{ name }` | 201, `{ slug, name }`; 400 if you have one |
+| `PATCH /api/account` | `{ name, initials }`, or `{ main_map }` with the address of a map that is yours or that you are a member of | 200; 400; 403; 404 |
 | `POST /api/auth/email`, `/check` | sends a code to `{ email }`; signs in with `{ email, code }` | 200; 400, 429, 502, 503 |
 | `POST /api/auth/passkey/options`, `/api/auth/passkey` | signs in with a passkey | 200; 400 |
 | `POST /api/account/passkeys/options`, `/api/account/passkeys` | adds a passkey. `DELETE …/:id` removes one | 200, 201; 400 |
@@ -338,6 +385,19 @@ links the reel. `/api/instagram` checks Meta's signature, queues the reel and an
 once, as Meta wants a quick reply. There is one Instagram account, so its reels go to the
 first map.
 
+**Trips.** A day is a number from 0, and the trip knows the date of the first one. So moving a trip
+is one change, and dates are optional. `useLocations` loads the plan with the
+places, for members only, and `usePlannedPlaces` adds `status`, `heart` and `likedBy` to each
+place. `getStatuses()` looks at the clock every minute, so nothing on the server has to run for
+a place to become visited. The fade filter sets `faded` on a place, which the list and the pins draw.
+
+**Photos on notes** are in `media` like all others, but in none of the lists for visitors, and
+`…/file` and `/thumb` answer 404 to them. They are deleted with the note or trip.
+
+**Dragging.** `startDrag(event, payload)` begins it. Elements with `data-drop-day` are days, and
+`data-item` marks what is on them. Boxes with `data-drag-scroll` scroll along near their edges.
+Escape stops it. The arrow keys on a handle move something without dragging.
+
 **Import.** `parseImport()` recognises GeoJSON, JSON, CSV, GPX, KML or plain lines, and
 turns each into the same kind of row. Rows without a position are looked up on Google.
 Nothing is saved before the preview is confirmed. Likely duplicates (same Google
@@ -351,7 +411,7 @@ Always finish with `npm test`, `npm run build`, and a look at desktop and phone 
 1. Add a line in `lib/categories.js`.
 2. Add its icon in `components/CategoryIcon.js`.
 
-**Add a field to a place**, "visited" for example
+**Add a field to a place**, "price" for example
 1. `lib/schema.js`: append `ALTER TABLE locations ADD COLUMN IF NOT EXISTS …`, with a
    default, so that existing places get a value.
 2. `lib/locations.js`: add it to `FIELDS`, `newLocation()` and `cleanLocation()`. The
@@ -364,7 +424,7 @@ Tests fail when an icon is missing, or when step 1 or 2 is incomplete.
 
 **Add an API route**
 1. Create `app/api/maps/[slug]/<name>/route.js`, and wrap it in `mapApi('look')`, `'edit'`,
-   `'clean'` or `'own'`. For something about a person, use `accountApi`.
+   `'plan'`, `'clean'` or `'own'`. For something about a person, use `accountApi`.
 2. Check input on the server, and pass values to SQL as `$1`, never inside the text. Throw
    `Refused` with a status and a sentence when something is not allowed.
 3. Call `broadcastChange(mapId)` if it changes a map.
@@ -383,7 +443,7 @@ it its own file in `lib/`, like `locations.js`.
 ## 9. Testing
 
 `npm test` uses Node's own test runner, and needs no database or browser. It covers
-coordinates, importing, checking places, addresses and rights of maps, messages from Instagram, grouping pins, their movement, and flights.
+coordinates, importing, checking places, addresses and rights of maps, messages from Instagram, trips and time zones, filters, grouping pins, their movement, and flights.
 
 GitHub runs the tests before it builds an image, so a failing test stops a release.
 
@@ -396,6 +456,9 @@ Google. Check those by hand, with a temporary place, as the database holds real 
   remembered. A private map can still be looked at by anyone with its link.
 - **One copy of the app at a time.** Live updates are kept in memory. Several copies
   would need Postgres `LISTEN/NOTIFY`.
+- **Added by** is only known for places added since there are accounts. Older ones disappear when
+  you filter on a person.
+- **Trips are for members only.** Someone who only opens the link of a map does not see them.
 - **No undo.** Edits and deletes are final. The README explains how to make a backup.
 - **Same field, two devices:** the last change wins. Different fields are both kept.
 - **Photos are not in the database backup.** They are only in the storage.

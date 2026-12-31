@@ -1,6 +1,6 @@
 import {
   BedDouble, Binoculars, Camera, Coffee, MapPin, Mountain, Palette,
-  ShoppingBag, Ticket, TrainFront, TreePine, Umbrella, Utensils, Wine,
+  ShoppingBag, Ticket, TreePine, Umbrella, Utensils, Wine,
 } from 'lucide-react'
 
 // Browse more icons at https://lucide.dev/icons
@@ -17,7 +17,6 @@ const ICONS = {
   activity: Ticket,
   shopping: ShoppingBag,
   stay: BedDouble,
-  transport: TrainFront,
   other: MapPin,
 }
 
